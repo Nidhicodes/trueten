@@ -1,4 +1,4 @@
-# TrueTen · आप पे जचेगा
+# TrueTen
 
 **Ten frames that fit, picked for every Lenskart shopper.**
 Lenskart Vision Hack · Track 02 Recommendation Engine · AI Engineer · built solo.
