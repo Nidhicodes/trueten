@@ -1,0 +1,7 @@
+pyproject.toml
+src/fitrec/__init__.py
+src/fitrec.egg-info/PKG-INFO
+src/fitrec.egg-info/SOURCES.txt
+src/fitrec.egg-info/dependency_links.txt
+src/fitrec.egg-info/requires.txt
+src/fitrec.egg-info/top_level.txt

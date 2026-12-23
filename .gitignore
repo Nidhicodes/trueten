@@ -1,0 +1,9 @@
+# Lenskart data is confidential: never commit it
+data/
+*.zip
+*.parquet
+*.csv
+runs/
+.env
+.venv/
+__pycache__/
