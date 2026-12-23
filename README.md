@@ -3,6 +3,8 @@
 **Ten frames that fit, picked for every Lenskart shopper.**
 Lenskart Vision Hack · Track 02 Recommendation Engine · AI Engineer · built solo.
 
+**Demo video:** https://youtu.be/U8960O6z5dU
+
 TrueTen picks the 10 frames each shopper should try from their face scan, prescription and history. A frame
 that does not fit the face is never shown: an independent guard reads the shopper and frame records and blocks
 it, and a second model trained on returns blocks frames likely to come back.
