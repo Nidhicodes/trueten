@@ -128,6 +128,8 @@ butterfly, heart.
 | Return-risk model with point-in-time features | The first version used return counts that included the order's own return and scored AUC 0.99. That was leakage; the fixed model scores 0.77 on unseen orders. |
 | Trend boost only after verification against demand | Posts alone include hype themes with no demand change. Turning trends on moved our holdout by +0.1 points; rising looks are strongest in the hidden window, so this may matter more there. |
 | Context graph used for explanations and memory, not ranking | Adding graph frames as candidates gave 27.8% and as features 27.6%, against 28.1% without. Within noise, so the ranker does not use it. |
+| Keep one ranker for first-time and returning shoppers | Two first-time experiments did not beat it. Adding every fitting frame in the home store's stock lifted candidate recall for first-time buyers from 66.5% to 75.7%, but hit@10 fell to 12.2% (from 13.2%) because the extra candidates crowd the top ten. A ranker trained only on first-time buyers scored 12.2% against 13.2% for the shared one on the same pool. |
+| No LLM in the per-shopper path | Ranking 19,260 shoppers takes one batch and costs ₹0.06 to ₹0.13 of compute per 1,000. An LLM call per shopper would cost far more and add seconds, and the rules it would follow (fit window, power, past returns) are already enforced by code it cannot override. |
 | Hand shoppers with no fitting frames to a stylist | 18 of 19,260 test shoppers have faces narrower or wider than any frame we sell; showing them frames that do not fit would be worse than a short list. |
 | No public live link | A public page would publish derived Lenskart data, which the rules forbid. The UI runs locally. |
 
