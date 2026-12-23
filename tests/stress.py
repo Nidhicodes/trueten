@@ -19,11 +19,13 @@ from fitrec import data, guard, trends  # noqa: E402
 from fitrec.__main__ import main as cli  # noqa: E402
 
 fails = 0
+results = []
 
 
 def check(name, ok, detail=""):
     global fails
     fails += 0 if ok else 1
+    results.append({"check": name, "ok": bool(ok), "detail": detail})
     print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
 
 
@@ -88,6 +90,7 @@ def run():
     # 3. trace autopsy: every step logged with timing
     steps = [json.loads(l)["step"] for l in (out / "dirty" / "trace.jsonl").read_text().splitlines()]
     check("trace has every step", all(x in steps for x in ["trends", "candidates_features", "rank", "guard", "write", "summary"]), ",".join(steps))
+    (out / "results.json").write_text(json.dumps(results, indent=1))
     print(f"\n{fails} failure(s)")
     return fails
 

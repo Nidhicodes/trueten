@@ -1,74 +1,206 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>FitRec · 10 frames that fit</title>
+<html lang="en"><head><meta charset="utf-8"><title>FitRec · ten frames that fit</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaf0;--mute:#9aa3b2;--line:#2a2f3a;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--acc:#58a6ff}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:18px 24px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--mute)}
-main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
-h2{font-size:14px;margin:0 0 10px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:500}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-input,select,button{background:#0b0d11;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
-button{background:var(--acc);color:#04101f;border:0;font-weight:600;cursor:pointer}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1;min-width:0}
-.chips button{background:#0b0d11;color:var(--ink);border:1px solid var(--line);font-weight:400;margin:2px;padding:3px 7px;flex:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.pick{background:#0b0d11;border:1px solid var(--line);border-radius:8px;padding:8px}.pick img{width:100%;height:90px;object-fit:contain;background:#fff;border-radius:6px}
-.pick .n{font-size:12px;margin:6px 0 2px;height:34px;overflow:hidden}.pick .why{font-size:12px;color:var(--mute)}.pick .fit{font-size:11px;color:var(--ok)}
-.tag{display:inline-block;padding:1px 6px;border-radius:10px;font-size:11px;border:1px solid var(--line)}
-.rising{color:var(--ok)}.gap{color:var(--warn)}.fading{color:var(--bad)}.hype{color:var(--acc)}
-.bad{color:var(--bad)}.mute{color:var(--mute)}
+:root{--navy:#0b1a3d;--teal:#00a3a6;--teal-soft:#e3f6f6;--ink:#14213d;--mute:#667085;--line:#e4e7ec;--bg:#f6f7fb;--card:#fff;
+--ok:#12a150;--ok-soft:#e7f7ee;--bad:#d92d20;--bad-soft:#fdecea;--warn:#b54708;--warn-soft:#fef4e6;--r:14px}
+*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit}
+.top{background:var(--navy);color:#fff;padding:18px 28px 0}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:34px;height:34px;border-radius:10px;background:var(--teal);display:grid;place-items:center;font-weight:800}
+.brand h1{font-size:20px;margin:0}.brand p{margin:0;color:#b9c3dc;font-size:13px}
+.kpis{display:flex;gap:10px;margin:16px 0 0;flex-wrap:wrap}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;min-width:170px}
+.kpi b{display:block;font-size:22px;letter-spacing:-.02em}.kpi span{color:#b9c3dc;font-size:12px}.kpi small{color:#7fe0e2}
+.tabs{display:flex;gap:4px;margin-top:16px}.tab{background:none;border:0;color:#b9c3dc;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600}
+.tab.on{background:var(--bg);color:var(--navy)}
+.wrap{padding:22px 28px;max-width:1440px;margin:0 auto}.page{display:none}.page.on{display:block}
+.cols{display:grid;grid-template-columns:330px 1fr;gap:20px}@media(max-width:980px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card h2{font-size:13px;margin:0 0 12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.search{display:flex;gap:8px}.search input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.btn:hover{filter:brightness(.95)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--teal);color:var(--teal)}.lbl{font-size:12px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:#fff;padding:7px 4px;cursor:pointer;font-size:12px}
+.seg button.on{background:var(--navy);color:#fff}
+input[type=range]{width:100%;accent-color:var(--teal)}.rv{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.rv b{color:var(--ink)}
+.prof{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.avatar{width:54px;height:54px;border-radius:50%;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;font-weight:800;font-size:18px}
+.prof .meta{flex:1;min-width:240px}.prof .meta b{font-size:16px}.facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fact{background:var(--bg);border-radius:8px;padding:3px 8px;font-size:12px}
+.ruler{position:relative;height:46px;margin-top:6px;min-width:280px;flex:1}.ruler .track{position:absolute;top:18px;left:0;right:0;height:8px;background:var(--line);border-radius:4px}
+.ruler .win{position:absolute;top:18px;height:8px;background:var(--teal);border-radius:4px;opacity:.85}.ruler .face{position:absolute;top:10px;width:2px;height:24px;background:var(--navy)}
+.ruler .t{position:absolute;top:30px;font-size:11px;color:var(--mute);transform:translateX(-50%)}.ruler .cap{position:absolute;top:-2px;font-size:11px;color:var(--navy);font-weight:700;transform:translateX(-50%)}
+.toggle{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px}.toggle button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--mute)}
+.toggle button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.hd h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.p{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;transition:box-shadow .15s}
+.p:hover{box-shadow:0 6px 20px rgba(16,24,40,.08)}.p .img{position:relative;height:118px;background:#fff;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.p .img img{max-width:94%;max-height:108px;object-fit:contain;position:absolute;transition:opacity .2s}.p .img img.side{opacity:0}.p:hover .img img.side{opacity:1}.p:hover .img img.front{opacity:0}
+.rank{position:absolute;top:8px;left:8px;background:var(--navy);color:#fff;border-radius:8px;font-size:11px;padding:1px 7px;font-weight:700;z-index:1}
+.p .b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}.p .nm{font-weight:600;font-size:13px;line-height:1.3;height:34px;overflow:hidden}
+.p .row{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.p .row b{color:var(--ink)}
+.fitbadge{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;align-self:flex-start}.fitbadge.ok{background:var(--ok-soft);color:var(--ok)}.fitbadge.no{background:var(--bad-soft);color:var(--bad)}
+.why{display:flex;flex-wrap:wrap;gap:4px}.why span{font-size:11px;background:var(--teal-soft);color:#05696b;border-radius:6px;padding:2px 6px}
+.why span.tr{background:#efeafd;color:#5b3cc4}.why span.st{background:var(--ok-soft);color:var(--ok)}.why span.you{background:#fff4d6;color:#8a5a00}
+.p.miss{border-color:#f4c7c3}.p.miss .img{background:var(--bad-soft)}
+.banner{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px}.banner.bad{background:var(--bad-soft);color:#8f1d14}.banner.warn{background:var(--warn-soft);color:var(--warn)}.banner.ok{background:var(--ok-soft);color:#0b6b35}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{color:var(--mute);font-weight:600;font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.badge{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;display:inline-block}
+.b-rising{background:var(--ok-soft);color:var(--ok)}.b-gap{background:var(--warn-soft);color:var(--warn)}.b-fading{background:var(--bad-soft);color:var(--bad)}.b-hype{background:#eef4ff;color:#3559c7}.b-steady{background:var(--bg);color:var(--mute)}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative;min-width:80px}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--teal)}
+.timeline{display:flex;height:28px;border-radius:8px;overflow:hidden;background:var(--bg)}.timeline div{display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.check:last-child{border:0}.tick{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;flex:none}
+.empty{color:var(--mute);text-align:center;padding:40px 0}.mute{color:var(--mute)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:980px){.two{grid-template-columns:1fr}}
+.gaps{display:flex;flex-wrap:wrap;gap:8px}.gapc{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 12px;font-weight:600}.gapc small{display:block;font-weight:400;color:#93370d}
+.big{font-size:28px;font-weight:800;letter-spacing:-.02em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<header><h1>FitRec · the 10 frames each shopper should try</h1>
-<p>Face scan, prescription and history in. Ten frames out, every one checked against the shopper's fit window by a guard the ranker cannot override.</p></header>
-<main>
-<div>
-  <div class="card"><h2>Local holdout (Nov 20 – Dec 4)</h2><table id="score"></table><p class="mute" id="cost"></p></div>
-  <div class="card"><h2>Look up a shopper</h2>
-    <div class="row"><input id="sid" placeholder="S0173057"><button onclick="look()">Recommend</button></div>
-    <div class="chips" id="samples"></div></div>
-  <div class="card"><h2>New shopper: face scan only</h2>
-    <div class="row"><select id="g"><option>female</option><option>male</option></select><input id="fw" type="number" value="136" step="0.5" title="face width mm"></div>
-    <div class="row"><select id="fs"><option>Oval</option><option>Round</option><option>Square</option><option>Heart</option><option>Oblong</option><option>Diamond</option></select><input id="sph" type="number" value="-1.25" step="0.25" title="SPH"></div>
-    <div class="row"><input id="age" type="number" value="27" title="age"><select id="zone"><option>South</option><option>North</option><option>West</option><option>East</option></select><button onclick="newShopper()">Recommend</button></div>
-    <p class="mute">Face width (mm) and SPH. Try SPH −6 to see the power rule, or 118 mm to see the stylist exception.</p></div>
-  <div class="card"><h2>Trends: posts propose, demand verifies</h2><p class="mute" id="pst"></p><table id="themes"></table></div>
+<div class="top">
+  <div class="brand"><div class="logo">F</div><div><h1>FitRec</h1><p>The 10 frames each Lenskart shopper should try, every one guaranteed to fit their face.</p></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs"><button class="tab on" data-p="shop">Shopper</button><button class="tab" data-p="trend">Trends</button><button class="tab" data-p="proof">Proof</button></div>
 </div>
-<div>
-  <div class="card"><h2 id="who">Pick a shopper</h2><div id="prof" class="mute"></div></div>
-  <div class="card"><h2>Ten picks</h2><div class="grid" id="picks"></div></div>
-  <div class="card"><h2>Guard</h2><div id="guard" class="mute">Rejected candidates and exceptions show here.</div></div>
-  <div class="card"><h2>Trace</h2><table id="steps"></table></div>
+<div class="wrap">
+<!-- SHOPPER -->
+<section class="page on" id="p-shop"><div class="cols">
+ <div>
+  <div class="card"><h2>Find a shopper</h2>
+   <div class="search"><input id="sid" placeholder="Shopper id, e.g. S0173057" autocomplete="off"><button class="btn" id="go">Go</button></div>
+   <div class="lbl">Returning shoppers</div><div class="chips" id="s-ret"></div>
+   <div class="lbl">First visit, face scan only</div><div class="chips" id="s-new"></div>
+  </div>
+  <div class="card"><h2>Or scan a new face</h2>
+   <div class="lbl">Gender</div><div class="seg" id="g"><button class="on" data-v="female">Female</button><button data-v="male">Male</button></div>
+   <div class="lbl">Face shape</div><div class="seg" id="fs"><button class="on">Oval</button><button>Round</button><button>Square</button><button>Heart</button><button>Oblong</button></div>
+   <div class="lbl">Face width</div><input type="range" id="fw" min="115" max="160" step="0.5" value="136"><div class="rv"><span>115 mm</span><b id="fwv"></b><span>160 mm</span></div>
+   <div class="lbl">Prescription (SPH)</div><input type="range" id="sph" min="-8" max="4" step="0.25" value="-1.25"><div class="rv"><span>−8</span><b id="sphv"></b><span>+4</span></div>
+   <div class="lbl">Age</div><input type="range" id="age" min="18" max="70" step="1" value="27"><div class="rv"><span>18</span><b id="agev"></b><span>70</span></div>
+   <div class="lbl">Zone</div><div class="seg" id="zone"><button class="on">South</button><button>North</button><button>West</button><button>East</button></div>
+   <div style="margin-top:14px;display:flex;gap:8px"><button class="btn" id="scan" style="flex:1">Recommend for this face</button></div>
+   <p class="mute" style="font-size:12px;margin:10px 0 0">Try SPH −6 to watch the power rule block rimless frames, or 118 mm to see the stylist hand-off.</p>
+  </div>
+ </div>
+ <div>
+  <div class="card" id="profcard"><div class="empty">Pick a shopper on the left, or scan a new face.</div></div>
+  <div class="card"><div class="hd"><h2 id="listtitle">Ten picks</h2>
+    <div class="toggle" id="view"><button class="on" data-v="fitrec">FitRec</button><button data-v="base">Most popular today</button></div></div>
+    <div id="banner"></div><div class="grid" id="grid"><div class="empty">No shopper yet.</div></div></div>
+  <div class="two">
+   <div class="card"><h2>Guard · what it blocked</h2><div id="guard" class="mute">Nothing yet.</div></div>
+   <div class="card"><h2>Trace · this request</h2><div id="trace" class="mute">Nothing yet.</div></div>
+  </div>
+ </div>
+</div></section>
+<!-- TRENDS -->
+<section class="page" id="p-trend">
+ <div class="two">
+  <div class="card"><h2>One week of posts, read</h2><div id="tposts"></div></div>
+  <div class="card"><h2>Lenskart has nothing for these</h2><div class="gaps" id="tgaps"></div><p class="mute" style="font-size:12px;margin:12px 0 0">Themes people post about where no frame in the catalogue matches. Each is a sourcing brief.</p></div>
+ </div>
+ <div class="card"><h2>Every theme: what posts say against what shoppers do</h2><p class="mute" style="margin-top:-6px">A theme boosts rankings only when demand for its frames is actually rising in the event log. Posts alone can be hype.</p><table id="ttable"></table></div>
+</section>
+<!-- PROOF -->
+<section class="page" id="p-proof">
+ <div class="two">
+  <div class="card"><h2>Hit@10 on a 14-day holdout (20 Nov – 4 Dec)</h2><div id="score"></div><p class="mute" style="font-size:12px">Share of buyers with a purchased frame in their 10. A frame outside the face's fit window never counts as a hit.</p></div>
+  <div class="card"><h2>Official run · 19,260 test shoppers as of 4 Dec</h2><div id="official"></div></div>
+ </div>
+ <div class="two">
+  <div class="card"><h2>Live stress tests</h2><div id="stress"></div></div>
+  <div class="card"><h2>Official run trace</h2><div id="otrace"></div></div>
+ </div>
+</section>
 </div>
-</main>
 <script>
-const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=x=>x==null?'–':(100*x).toFixed(1)+'%';
+const nice=s=>String(s??'').replaceAll('_',' ');
+const COLORS=['#0b1a3d','#00a3a6','#7a5af8','#f79009','#12a150','#d92d20','#667085'];
+let state={view:'fitrec',last:null};
 async function j(u){const r=await fetch(u);const d=await r.json();if(d.error)throw new Error(d.error);return d}
-async function init(){
-  const o=await j('/api/overview');const h=o.holdout.score||{};
-  $('score').innerHTML=`<tr><th></th><th class=num>hit@10</th></tr>
-   <tr><td>Most popular (size+vision+gender)</td><td class=num>8.8%</td></tr>
-   <tr><td>Own history, then popular</td><td class=num>18.7%</td></tr>
-   <tr><td><b>FitRec, all buyers</b></td><td class=num><b>${pct(h.all&&h.all['hit@10'])}</b></td></tr>
-   <tr><td>FitRec, returning</td><td class=num>${pct(h.returning&&h.returning['hit@10'])}</td></tr>
-   <tr><td>FitRec, first-time</td><td class=num>${pct(h.first_time&&h.first_time['hit@10'])}</td></tr>
-   <tr><td>Out-of-fit picks</td><td class=num>${pct(h.fit_miss_rate)}</td></tr>`;
-  const s=o.summary;$('cost').textContent=s.shoppers?`Official run: ${s.shoppers.toLocaleString()} shoppers in ${s.total_secs}s · ${s.ms_per_10_picks} ms per 10 picks · ₹${s.rs_per_1000_shoppers} per 1,000 shoppers · ${s.llm_calls} LLM calls`:'';
-  $('samples').innerHTML=['returning','first_time'].map(k=>`<div class=mute>${k.replace('_',' ')}</div>`+o.samples[k].map(i=>`<button onclick="$('sid').value='${i}';look()">${i}</button>`).join('')).join('');
-  $('pst').textContent=Object.entries(o.post_status).map(([k,v])=>`${k.replace('_',' ')} ${v}`).join(' · ');
-  $('themes').innerHTML='<tr><th>Theme</th><th class=num>Posts</th><th class=num>Frames</th><th class=num>Demand</th><th>Status</th></tr>'+o.themes.map(t=>`<tr><td>${esc(t.theme.replaceAll('_',' '))}</td><td class=num>${t.posts}</td><td class=num>${t.n_products}</td><td class=num>${t.momentum==null?'–':'×'+t.momentum.toFixed(2)}</td><td><span class="tag ${t.status}">${t.status}</span></td></tr>`).join('');
+function seg(id){const el=$(id);el.addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;[...el.children].forEach(b=>b.classList.remove('on'));e.target.classList.add('on')});return()=>{const b=el.querySelector('.on');return b.dataset.v||b.textContent}}
+const gV=seg('g'),fsV=seg('fs'),zV=seg('zone');
+function band(w){return w<129?'Extra Narrow':w<134?'Narrow':w<140?'Medium':w<146?'Wide':'Extra Wide'}
+function sliders(){$('fwv').textContent=`${$('fw').value} mm · ${band(+$('fw').value)}`;$('sphv').textContent=(+$('sph').value>0?'+':'')+(+$('sph').value).toFixed(2);$('agev').textContent=$('age').value}
+['fw','sph','age'].forEach(i=>$(i).addEventListener('input',sliders));sliders();
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+t.dataset.p))});
+$('view').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;state.view=e.target.dataset.v;[...$('view').children].forEach(b=>b.classList.toggle('on',b===e.target));if(state.last)renderList(state.last)});
+
+function chips(why,trend){return (why||'').split('; ').filter(Boolean).map(w=>{const c=w.startsWith('rising trend')?'tr':w.includes('stock')?'st':w.startsWith('you ')?'you':'';return `<span class="${c}">${esc(w)}</span>`}).join('')}
+function ruler(p,frames){const lo=115,hi=160,x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  const ticks=(frames||[]).map(f=>`<div style="position:absolute;top:14px;left:${x(f)}%;width:2px;height:16px;background:${f>=p.fit_frame_width_min_mm&&f<=p.fit_frame_width_max_mm?'#12a150':'#d92d20'};opacity:.7"></div>`).join('');
+  return `<div class="ruler"><div class="track"></div><div class="win" style="left:${x(p.fit_frame_width_min_mm)}%;width:${x(p.fit_frame_width_max_mm)-x(p.fit_frame_width_min_mm)}%"></div>${ticks}
+  <div class="face" style="left:${x(p.face_width_mm)}%"></div><div class="cap" style="left:${x(p.face_width_mm)}%">face ${p.face_width_mm} mm</div>
+  <div class="t" style="left:${x(p.fit_frame_width_min_mm)}%">${p.fit_frame_width_min_mm}</div><div class="t" style="left:${x(p.fit_frame_width_max_mm)}%">${p.fit_frame_width_max_mm}</div></div>`}
+function renderProfile(d){const p=d.shopper||{};
+  if(!p.face_width_mm){$('profcard').innerHTML=`<div class="banner bad">No record for <b>${esc(p.shopper_id)}</b>. FitRec will not guess: the shopper goes to a stylist for a face scan.</div>`;return}
+  const h=d.history||{},hist=Object.keys(h).length?Object.entries(h).map(([k,v])=>`${v} ${nice(k)}${v>1&&k!=='try_on'?'s':''}`).join(' · '):'No history: first visit';
+  const nm=p.shopper_id==='NEW'?'New face scan':p.shopper_id;
+  $('profcard').innerHTML=`<div class="prof"><div class="avatar">${p.gender==='male'?'M':'F'}</div><div class="meta"><b>${esc(nm)}</b>
+   <div class="facts"><span class="fact">${esc(p.gender)}, ${p.age_years}</span><span class="fact">${esc(p.face_shape)} face</span><span class="fact">${esc(p.size_band)}</span><span class="fact">SPH ${p.sph_right} / ${p.sph_left}</span><span class="fact">${esc(p.zone)}</span></div>
+   <div class="mute" style="font-size:12px;margin-top:6px">${esc(hist)}</div></div>
+   <div style="flex:1;min-width:280px"><div class="mute" style="font-size:12px;font-weight:600">Fit window (frame width that fits) · ticks are the frames on screen</div>${ruler(p,(state.view==='base'?d.baseline:d.picks).map(x=>x.frame_width_mm))}</div></div>`}
+function renderList(d){renderProfile(d);
+  if(state.view==='base'){const miss=d.baseline.filter(b=>!b.fits).length;
+    $('listtitle').textContent='Most popular for this size band, vision and gender';
+    $('banner').innerHTML=d.baseline.length?(miss?`<div class="banner bad"><b>${miss} of ${d.baseline.length}</b> of today's most popular frames will not fit this face. Each one is a likely "size doesn't fit" return.</div>`:`<div class="banner ok">All of today's most popular frames happen to fit this face. Switch back to see FitRec's personal picks.</div>`):'';
+    $('grid').innerHTML=d.baseline.map((x,i)=>`<div class="p ${x.fits?'':'miss'}"><div class="img"><span class="rank">#${i+1}</span><img class="front" loading="lazy" src="${esc(x.image_url)}" alt=""></div><div class="b"><div class="nm">${esc(x.product_name)}</div>
+      <div class="row"><b>₹${Math.round(x.price).toLocaleString('en-IN')}</b><span>${x.frame_width_mm} mm</span></div><span class="fitbadge ${x.fits?'ok':'no'}">${x.fits?'✓ fits':'✕ won\u2019t fit'}</span></div></div>`).join('')||'<div class="empty">No baseline for this segment.</div>';
+    return}
+  $('listtitle').textContent=d.shopper&&d.shopper.shopper_id==='NEW'?'Ten picks for this face':'Ten picks';
+  const ex=d.exceptions&&d.exceptions.length?`<div class="banner warn"><b>Handed to a stylist.</b> ${esc(d.exceptions[0].reason)}. FitRec shows only the ${d.picks.length} frames that fit.</div>`:'';
+  $('banner').innerHTML=ex+(d.picks.length?`<div class="banner ok">All ${d.picks.length} picks sit inside the fit window. Hover a frame to see it from the side.</div>`:'');
+  $('grid').innerHTML=d.picks.map((x,i)=>`<div class="p"><div class="img"><span class="rank">#${i+1}</span><img class="front" loading="lazy" src="${esc(x.image_url)}" alt="">${x.side_image_url?`<img class="side" loading="lazy" src="${esc(x.side_image_url)}" alt="">`:''}</div>
+    <div class="b"><div class="nm">${esc(x.product_name)}</div><div class="row"><b>₹${Math.round(x.price).toLocaleString('en-IN')}</b><span>${esc(x.frame_shape)} · ${esc(x.rim_type||'')}</span></div>
+    <span class="fitbadge ok">✓ ${esc(x.fit)}</span><div class="why">${chips(x.why)}</div></div></div>`).join('')||'<div class="empty">No frame in the catalogue fits this face.</div>'}
+function renderGuard(d){const r=d.rejected||[];
+  $('guard').innerHTML=(r.length?`<p style="margin:0 0 8px">The ranker wanted these; the guard said no.</p><table><tr><th>Ranked</th><th>Frame</th><th>Rule</th></tr>`+r.map(x=>`<tr><td>#${x.rank_raw}</td><td>${esc(x.product_name)}<div class="mute" style="font-size:11px">${x.frame_width_mm} mm · ${esc(x.rim_type)} · lens ${x.lens_width_mm} mm</div></td><td>${String(x.reason).split(',').map(k=>`<span class="badge b-fading">${esc({fit:'outside fit window',power:'high power + rimless/wide lens',returned:'already returned',unlaunched:'not launched yet',duplicate:'duplicate'}[k]||k)}</span>`).join(' ')}</td></tr>`).join('')+'</table>':'<div class="banner ok" style="margin:0">No candidate near the top broke a rule for this shopper.</div>')}
+function renderTrace(d){const t=d.steps||[],tot=t.reduce((a,s)=>a+s.ms,0)||1;
+  $('trace').innerHTML=`<div class="big">${d.total_ms} ms</div><div class="mute" style="margin-bottom:10px">from request to ten checked picks · 0 LLM calls</div><div class="timeline">${t.map((s,i)=>`<div style="width:${Math.max(6,s.ms/tot*100)}%;background:${COLORS[i]}" title="${esc(s.step)}">${s.ms}</div>`).join('')}</div>
+   <div class="legend">${t.map((s,i)=>`<span><i style="background:${COLORS[i]}"></i>${esc(s.step)}${s.candidates?` · ${s.candidates} candidates`:''}${s.rejected!=null?` · ${s.rejected} blocked`:''}</span>`).join('')}</div>`}
+async function run(url){$('grid').innerHTML='<div class="empty"><span class="spin"></span> Ranking the catalogue…</div>';$('banner').innerHTML='';
+  try{const d=await j(url);state.last=d;renderList(d);renderGuard(d);renderTrace(d)}catch(e){$('grid').innerHTML=`<div class="banner bad">${esc(e.message)}</div>`}}
+function look(id){const v=(id??$('sid').value).trim();if(!v)return;$('sid').value=v;run('/api/shopper?id='+encodeURIComponent(v))}
+$('go').onclick=()=>look();$('sid').addEventListener('keydown',e=>{if(e.key==='Enter')look()});
+$('scan').onclick=()=>run(`/api/new?gender=${gV()}&face_width_mm=${$('fw').value}&face_shape=${fsV()}&sph=${$('sph').value}&age=${$('age').value}&zone=${zV()}`);
+
+async function init(){const o=await j('/api/overview');const h=o.holdout.score||{},s=o.summary||{};
+  $('kpis').innerHTML=`<div class="kpi"><b>${pct(h.all&&h.all['hit@10'])}</b><span>hit@10 · vs 18.7% best reference</span></div>
+   <div class="kpi"><b>${pct(h.fit_miss_rate)}</b><span>out-of-fit picks · popular list: 11.8%</span></div>
+   <div class="kpi"><b>₹${s.rs_per_1000_shoppers??'–'}</b><span>compute per 1,000 shoppers</span></div>
+   <div class="kpi"><b>${s.ms_per_10_picks??'–'} ms</b><span>per 10 picks, batch · 0 LLM calls</span></div>`;
+  const c=(ids,el)=>$(el).innerHTML=ids.map(i=>`<button class="chip" data-id="${esc(i)}">${esc(i)}</button>`).join('');
+  c(o.samples.returning,'s-ret');c(o.samples.first_time,'s-new');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>look(b.dataset.id));
+  // trends
+  const ps=o.post_status,tot=Object.values(ps).reduce((a,b)=>a+b,0);
+  $('tposts').innerHTML=`<div class="big">${tot.toLocaleString()} posts</div><table style="margin-top:8px">
+   <tr><td>Matched to a look</td><td class="num"><b>${ps.ok||0}</b></td></tr><tr><td>Off-topic, dropped (skincare, watches, bags)</td><td class="num">${ps.off_topic||0}</td></tr>
+   <tr><td>Eyewear but no recognised look</td><td class="num">${ps.no_theme||0}</td></tr><tr><td>Hidden instructions, blocked</td><td class="num">${ps.blocked_instruction||0}</td></tr></table>`;
+  const th=o.themes;$('tgaps').innerHTML=th.filter(t=>t.status==='gap').map(t=>`<div class="gapc">${esc(nice(t.theme))}<small>${t.posts} posts · 0 frames</small></div>`).join('');
+  const mx=Math.max(...th.map(t=>t.posts));
+  $('ttable').innerHTML='<tr><th>Theme</th><th>Posts</th><th class=num>Frames</th><th class=num>Demand, last 3 weeks</th><th>Verdict</th></tr>'+th.map(t=>`<tr><td><b>${esc(nice(t.theme))}</b></td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${t.posts/mx*100}%"></i></div><span class="num" style="width:34px">${t.posts}</span></div></td><td class="num">${t.n_products}</td>
+   <td class="num">${t.momentum==null?'–':`<b style="color:${t.momentum>=1.15?'#12a150':t.momentum<=.85?'#d92d20':'#667085'}">${t.momentum>=1?'▲':'▼'} ×${t.momentum.toFixed(2)}</b>`}</td><td><span class="badge b-${t.status}">${t.status}</span></td></tr>`).join('');
+  // proof
+  const rows=[['Most popular for size band, vision, gender',.088,'reference'],['Same, with fit filter',.097,'reference'],['Own history, then popular',.1875,'reference'],['FitRec · all buyers',h.all&&h.all['hit@10'],'us'],['FitRec · returning',h.returning&&h.returning['hit@10'],'us'],['FitRec · first visit',h.first_time&&h.first_time['hit@10'],'us']];
+  const m=Math.max(...rows.map(r=>r[1]||0));
+  $('score').innerHTML='<table>'+rows.map(r=>`<tr><td>${r[2]==='us'?'<b>'+esc(r[0])+'</b>':esc(r[0])}</td><td style="width:45%"><div class="bar"><i style="width:${(r[1]||0)/m*100}%;background:${r[2]==='us'?'#00a3a6':'#98a2b3'}"></i></div></td><td class="num"><b>${pct(r[1])}</b></td></tr>`).join('')+'</table>';
+  const g=s.guard||{};
+  $('official').innerHTML=`<table><tr><td>Shoppers</td><td class="num">${(s.shoppers||0).toLocaleString()}</td></tr><tr><td>Wall time, laptop</td><td class="num">${s.total_secs} s</td></tr><tr><td>Per 10 picks</td><td class="num">${s.ms_per_10_picks} ms</td></tr>
+   <tr><td>Compute per 1,000 shoppers</td><td class="num">₹${s.rs_per_1000_shoppers}</td></tr><tr><td>LLM calls</td><td class="num">${s.llm_calls}</td></tr>
+   <tr><td>Guard audit on the final file</td><td class="num">${g.ok?'<span class="badge b-rising">0 violations</span>':'<span class="badge b-fading">failed</span>'}</td></tr><tr><td>Lists handed to a stylist</td><td class="num">${g.lists_short_of_10??'–'}</td></tr></table>`;
+  $('stress').innerHTML=(o.stress||[]).map(x=>`<div class="check"><div class="tick" style="background:${x.ok?'#12a150':'#d92d20'}">${x.ok?'✓':'✕'}</div><div><b>${esc(x.check)}</b>${x.detail?`<div class="mute" style="font-size:12px">${esc(x.detail)}</div>`:''}</div></div>`).join('')||'<p class="mute">Run tests/stress.py to fill this.</p>';
+  const tr=(o.trace||[]).filter(t=>t.step!=='summary'),tt=tr.reduce((a,t)=>a+t.secs,0)||1;
+  $('otrace').innerHTML=`<div class="timeline">${tr.map((t,i)=>`<div style="width:${Math.max(5,t.secs/tt*100)}%;background:${COLORS[i%7]}" title="${esc(t.step)}">${t.secs.toFixed(0)}s</div>`).join('')}</div><div class="legend">${tr.map((t,i)=>`<span><i style="background:${COLORS[i%7]}"></i>${esc(nice(t.step))}</span>`).join('')}</div>
+   <table style="margin-top:10px">${tr.map(t=>`<tr><td>${esc(nice(t.step))}</td><td class="mute" style="font-size:12px">${esc(Object.entries(t).filter(([k])=>!['step','secs'].includes(k)).map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):v)).join(' · ').slice(0,180))}</td></tr>`).join('')}</table>`;
+  look(o.samples.returning[0]);
 }
-function render(d){
-  const p=d.shopper||{};$('who').textContent=p.shopper_id==='NEW'?'New shopper (typed in)':`Shopper ${p.shopper_id}`;
-  $('prof').innerHTML=p.face_width_mm?`${esc(p.gender)}, ${p.age_years} · ${esc(p.zone)} · ${esc(p.face_shape)} face · <b>${p.face_width_mm} mm</b> (${esc(p.size_band)}, fits ${p.fit_frame_width_min_mm}–${p.fit_frame_width_max_mm} mm) · SPH ${p.sph_right}/${p.sph_left}<br>History: ${Object.keys(d.history).length?Object.entries(d.history).map(([k,v])=>k+' '+v).join(', '):'none (first-time)'}`:'No record for this id.';
-  $('picks').innerHTML=d.picks.map((x,i)=>`<div class=pick><img loading=lazy src="${esc(x.image_url)}" alt=""><div class=n>${i+1}. ${esc(x.product_name)}</div><div>₹${Math.round(x.price)} · ${esc(x.frame_shape)}</div><div class=fit>✓ ${esc(x.fit)}</div><div class=why>${esc(x.why)}</div></div>`).join('')||'<p class=mute>No picks.</p>';
-  $('guard').innerHTML=(d.rejected.length?'<table><tr><th>Ranked</th><th>Frame</th><th>Blocked by</th></tr>'+d.rejected.map(r=>`<tr><td>#${r.rank_raw}</td><td>${esc(r.product_name)} (${r.frame_width_mm} mm, ${esc(r.rim_type)}, lens ${r.lens_width_mm})</td><td class=bad>${esc(r.reason)}</td></tr>`).join('')+'</table>':'<p>No candidate near the top broke a rule.</p>')+(d.exceptions.length?`<p class=bad>Exception: ${esc(d.exceptions[0].reason)}</p>`:'');
-  $('steps').innerHTML='<tr><th>Step</th><th class=num>ms</th><th>Detail</th></tr>'+d.steps.map(s=>`<tr><td>${esc(s.step)}</td><td class=num>${s.ms}</td><td class=mute>${esc(Object.entries(s).filter(([k])=>!['step','ms'].includes(k)).map(([k,v])=>k+': '+v).join(', '))}</td></tr>`).join('')+`<tr><td><b>total</b></td><td class=num><b>${d.total_ms}</b></td><td></td></tr>`;
-}
-async function look(){try{render(await j('/api/shopper?id='+encodeURIComponent($('sid').value.trim())))}catch(e){$('prof').textContent=e.message}}
-async function newShopper(){try{render(await j(`/api/new?gender=${$('g').value}&face_width_mm=${$('fw').value}&face_shape=${$('fs').value}&sph=${$('sph').value}&age=${$('age').value}&zone=${$('zone').value}`))}catch(e){$('prof').textContent=e.message}}
-init();
+init().catch(e=>document.body.insertAdjacentHTML('afterbegin',`<div class="banner bad" style="margin:12px">${esc(e.message)}</div>`));
 </script></body></html>

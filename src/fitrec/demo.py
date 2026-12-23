@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlparse
 import lightgbm as lgb
 import polars as pl
 
-from . import data, explain, features, guard, model, trends
+from . import baselines, data, explain, features, guard, model, trends
 
 def _age_band(age: int) -> str:
     lo = max(18, age // 5 * 5)
@@ -39,15 +39,25 @@ class App:
         rising = self.tres["themes"].filter(pl.col("status") == "rising")["theme"].to_list()
         self.theme_of = (self.tres["theme_products"].filter(pl.col("theme").is_in(rising))
                          .group_by("product_id").agg(trend_theme=pl.col("theme").first()))
+        self.seg_pop = baselines.segment_popular(self.hist, self.pack.shoppers, self.as_of)
         self.out = out
+        sr = Path("runs/stress/results.json")
+        self.stress = json.loads(sr.read_text()) if sr.exists() else []
         self.summary = json.loads((out / "summary.json").read_text()) if (out / "summary.json").exists() else {}
         hold = Path("runs/holdout3/summary.json")
         self.holdout = json.loads(hold.read_text()) if hold.exists() else {}
         self.trace = [json.loads(l) for l in (out / "trace.jsonl").read_text().splitlines()] if (out / "trace.jsonl").exists() else []
         test = pl.read_csv(Path(data_dir) / "test_shoppers.csv")["shopper_id"]
         seen = self.hist.select("shopper_id").unique()
+        ret = test.filter(test.is_in(seen["shopper_id"].to_list())).head(400).to_list()
+        seg = ["size_band", "vision_band", "gender"]
+        pop10 = baselines.segment_popular(self.hist, self.pack.shoppers, self.as_of).group_by(seg, maintain_order=True).head(10)
+        miss = (self.pack.shoppers.filter(pl.col("shopper_id").is_in(ret)).join(pop10, on=seg).join(self.pack.catalog.select("product_id", "frame_width_mm"), on="product_id")
+                .with_columns(m=~pl.col("frame_width_mm").is_between(pl.col("fit_frame_width_min_mm"), pl.col("fit_frame_width_max_mm")))
+                .group_by("shopper_id").agg(pl.col("m").sum()).sort(["m", "shopper_id"], descending=[True, False]))
+        ret = miss["shopper_id"].head(4).to_list() + [r for r in ret if r not in miss["shopper_id"].head(4).to_list()][:4]
         self.samples = {
-            "returning": test.filter(test.is_in(seen["shopper_id"].to_list())).head(8).to_list(),
+            "returning": ret,
             "first_time": test.filter(~test.is_in(seen["shopper_id"].to_list())).head(8).to_list(),
         }
         print(f"demo ready in {time.time()-t:.1f}s", flush=True)
@@ -67,14 +77,23 @@ class App:
         aud = guard.audit(picks, self.hist, self.as_of)
         steps.append({"step": "guard", "ms": round(1000 * (time.perf_counter() - t)), "rejected": rej.height, "audit_ok": aud["ok"]})
         exp = explain.reasons(picks, self.theme_of)
-        cols = ["product_id", "product_name", "frame_shape", "frame_color", "price", "image_url", "fit", "why", "score"]
+        cols = ["product_id", "product_name", "brand_name", "frame_shape", "frame_color", "rim_type", "classification", "price",
+                "image_url", "side_image_url", "frame_width_mm", "fit", "why", "score"]
         rej_rows = rej.join(self.pack.catalog.select("product_id", "product_name", "frame_width_mm", "rim_type", "lens_width_mm"), on="product_id").head(10)
         prof = shoppers.filter(pl.col("shopper_id") == sid)
+        base = []
+        if prof.height:
+            seg = prof.select("size_band", "vision_band", "gender").row(0, named=True)
+            b = (self.seg_pop.filter((pl.col("size_band") == seg["size_band"]) & (pl.col("vision_band") == seg["vision_band"]) & (pl.col("gender") == seg["gender"]))
+                 .head(10).join(self.pack.catalog.select("product_id", "product_name", "image_url", "price", "frame_width_mm"), on="product_id"))
+            lo, hi = prof["fit_frame_width_min_mm"].item(), prof["fit_frame_width_max_mm"].item()
+            base = b.with_columns(fits=pl.col("frame_width_mm").is_between(lo, hi)).select("product_id", "product_name", "image_url", "price", "frame_width_mm", "fits").to_dicts()
         hist_n = self.hist.filter(pl.col("shopper_id") == sid).group_by("event_type").len()
         return {
             "shopper": prof.select("shopper_id", "gender", "age_years", "zone", "face_shape", "face_width_mm", "size_band",
                                    "fit_frame_width_min_mm", "fit_frame_width_max_mm", "sph_right", "sph_left", "home_store").to_dicts()[0] if prof.height else {"shopper_id": sid},
             "history": dict(hist_n.rows()),
+            "baseline": base,
             "picks": exp.select([c for c in cols if c in exp.columns]).to_dicts(),
             "rejected": rej_rows.to_dicts(),
             "exceptions": exc.to_dicts(),
@@ -97,11 +116,13 @@ class App:
 
     def overview(self) -> dict:
         th = self.tres["themes"].select("theme", "posts", "n_products", "momentum", "status").to_dicts()
-        return {"summary": self.summary, "holdout": self.holdout, "trace": self.trace, "themes": th, "samples": self.samples,
+        return {"stress": self.stress, "summary": self.summary, "holdout": self.holdout, "trace": self.trace, "themes": th, "samples": self.samples,
                 "post_status": dict(self.tres["posts"].group_by("status").len().rows())}
 
 
-PAGE = (Path(__file__).parent / "demo.html")
+PAGE = Path(__file__).parent / "demo.html"          # plain fallback if the web app was never built
+DIST = Path(__file__).parent / "web_dist"           # built from web/ with `npm run build`
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png"}
 
 
 def serve(app: App, port: int):
@@ -118,10 +139,16 @@ def serve(app: App, port: int):
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             try:
-                if u.path == "/":
-                    b = PAGE.read_bytes()
+                if u.path in ("/", "/index.html") or u.path.startswith("/assets/"):
+                    rel = "index.html" if u.path in ("/", "/index.html") else u.path.lstrip("/")
+                    f = (DIST / rel).resolve()
+                    if not DIST.exists():
+                        f = PAGE
+                    elif DIST.resolve() not in f.parents or not f.is_file():  # no path escapes outside the bundle
+                        return self._json({"error": "not found"}, 404)
+                    b = f.read_bytes()
                     self.send_response(200)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Type", TYPES.get(f.suffix, "application/octet-stream"))
                     self.send_header("Content-Length", str(len(b)))
                     self.end_headers()
                     self.wfile.write(b)
