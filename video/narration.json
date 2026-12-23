@@ -1,0 +1,13 @@
+[
+  {"id": "intro", "text": "Lenskart's two biggest return reasons are size doesn't fit, and didn't suit me. Together they are eighty percent of returns in this data. TrueTen picks the ten frames each shopper should try, and never shows one that doesn't fit their face."},
+  {"id": "baseline", "text": "Here is a real shopper from the data, with a face one hundred and fifty three millimetres wide. This is what today's most popular list would show. Ten out of ten of those frames are too narrow for this face."},
+  {"id": "picks", "text": "Switch to TrueTen. Every tick on the ruler is now green. Each of the ten picks sits inside the fit window, says why it was picked, and shows its return risk from a separate guard model."},
+  {"id": "tryon", "text": "Memory is live. When the shopper tries a frame on, their memory updates and the ten are re-ranked in under a second."},
+  {"id": "hard", "text": "Now a hard case. A new face, one hundred and eighteen millimetres wide, with a minus six prescription. The power rule blocks rimless frames, and because so few frames fit, TrueTen hands the shopper to a store stylist instead of guessing."},
+  {"id": "trends", "text": "Trends. Two thousand posts, in English and Hinglish. Off topic posts are dropped and hidden instructions are blocked. A look only boosts rankings when demand for its frames is really rising. Looks with no matching frame become sourcing briefs."},
+  {"id": "proof", "text": "The proof. On a fourteen day holdout, TrueTen gets a future purchase into the ten for twenty eight percent of buyers, against eighteen point eight percent for the best reference. A second window holds at twenty seven point four."},
+  {"id": "guards", "text": "The return risk guard was trained only on returns. Its high tier is returned forty three percent of the time, so those picks are blocked. Frames that don't fit come back forty one percent of the time, against four percent when they fit. That is about forty five thousand fewer returns per ten lakh orders."},
+  {"id": "monitor", "text": "After go-live, a monitor scores the picks against what shoppers actually bought, and alerts and retrains on a broken deploy. Nine out of nine stress tests pass."},
+  {"id": "command", "text": "It all runs with one command on new data. No language model calls, and about six to thirteen paise of compute per thousand shoppers."},
+  {"id": "outro", "text": "TrueTen. Ten frames that fit. Built solo by Nidhi Singh for Lenskart Vision Hack."}
+]
