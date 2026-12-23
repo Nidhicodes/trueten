@@ -211,6 +211,20 @@ def main():
             page.evaluate("window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})"); yield wait(2200)
             page.evaluate("window.scrollTo({top:0,behavior:'smooth'})"); yield wait(800)
 
+        def stylist():
+            d.click(page.get_by_role("tab", name="Stylist agent")); yield wait(1400)
+            d.click(page.get_by_role("button", name="Black square eyeglasses for office, under ₹2,000"))
+            page.wait_for_selector("text=saved", timeout=60000); yield wait(1500)
+            tl = page.locator("section", has_text="Try-on list").first
+            d.zoom(tl.element_handle(), 1.35); yield wait(3000); d.unzoom(); yield wait(500)
+            inp = page.locator("input[placeholder^='e.g.']")
+            d.point(inp); inp.click(); inp.type("Add 207671 and 207481 to my list", delay=35); yield wait(300)
+            d.click(page.locator("form button"))
+            page.wait_for_selector("text=Rejected by the action guard", timeout=60000); yield wait(1200)
+            d.zoom(tl.element_handle(), 1.4); yield wait(3600); d.unzoom(); yield wait(400)
+            tr = page.locator("section", has_text="Trace · last request").first
+            d.zoom(tr.element_handle(), 1.25); yield wait(2600); d.unzoom()
+
         def trends():
             d.click(page.get_by_role("tab", name="Trends")); yield wait(2200)
             d.zoom("main section", 1.05); yield wait(1600); d.unzoom(); yield wait(400)
@@ -266,7 +280,7 @@ def main():
             d.js("(h)=>__tt.card(h)", LOGO + '<h1>True<span>Ten</span></h1><p>Ten frames that fit · आप पे जचेगा</p><div class="stats"><div class="stat"><b>28.1%</b><span>hit@10 vs 18.8%</span></div><div class="stat"><b>0%</b><span>out-of-fit picks</span></div><div class="stat"><b>45,640</b><span>fewer returns per 10 lakh orders</span></div></div><p class="hi" style="margin-top:26px">github.com/Nidhicodes/trueten · built solo by Nidhi Singh</p>')
             yield wait(5200)
 
-        for sid, fn in [("intro", intro), ("baseline", baseline), ("picks", picks), ("tryon", tryon), ("hard", hard), ("trends", trends),
+        for sid, fn in [("intro", intro), ("baseline", baseline), ("picks", picks), ("tryon", tryon), ("hard", hard), ("stylist", stylist), ("trends", trends),
                         ("proof", proof), ("guards", guards), ("monitor", monitor), ("command", command), ("outro", outro)]:
             d.scene(sid, fn, tail=0.9 if sid != "outro" else 1.8)
         cues, srt = d.cues, d.srt
