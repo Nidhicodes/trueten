@@ -300,7 +300,7 @@ def mux(raw, cues, out, trim=0.0):
         ms = int(start * 1000)
         filters.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]")
     mix = "".join(f"[a{i}]" for i in range(1, len(cues) + 1))
-    filters.append(f"{mix}amix=inputs={len(cues)}:normalize=0,volume=1.6,apad[aout]")
+    filters.append(f"{mix}amix=inputs={len(cues)}:normalize=0,volume=1.3,alimiter=limit=0.89,apad[aout]")
     vdur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(raw)], capture_output=True, text=True).stdout) - trim
     cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[aout]", "-t", f"{vdur - 0.3:.2f}",
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]
