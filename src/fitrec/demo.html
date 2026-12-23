@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FitRec · 10 frames that fit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaf0;--mute:#9aa3b2;--line:#2a2f3a;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--acc:#58a6ff}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 24px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--mute)}
+main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{font-size:14px;margin:0 0 10px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+input,select,button{background:#0b0d11;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+button{background:var(--acc);color:#04101f;border:0;font-weight:600;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1;min-width:0}
+.chips button{background:#0b0d11;color:var(--ink);border:1px solid var(--line);font-weight:400;margin:2px;padding:3px 7px;flex:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.pick{background:#0b0d11;border:1px solid var(--line);border-radius:8px;padding:8px}.pick img{width:100%;height:90px;object-fit:contain;background:#fff;border-radius:6px}
+.pick .n{font-size:12px;margin:6px 0 2px;height:34px;overflow:hidden}.pick .why{font-size:12px;color:var(--mute)}.pick .fit{font-size:11px;color:var(--ok)}
+.tag{display:inline-block;padding:1px 6px;border-radius:10px;font-size:11px;border:1px solid var(--line)}
+.rising{color:var(--ok)}.gap{color:var(--warn)}.fading{color:var(--bad)}.hype{color:var(--acc)}
+.bad{color:var(--bad)}.mute{color:var(--mute)}
+</style></head><body>
+<header><h1>FitRec · the 10 frames each shopper should try</h1>
+<p>Face scan, prescription and history in. Ten frames out, every one checked against the shopper's fit window by a guard the ranker cannot override.</p></header>
+<main>
+<div>
+  <div class="card"><h2>Local holdout (Nov 20 – Dec 4)</h2><table id="score"></table><p class="mute" id="cost"></p></div>
+  <div class="card"><h2>Look up a shopper</h2>
+    <div class="row"><input id="sid" placeholder="S0173057"><button onclick="look()">Recommend</button></div>
+    <div class="chips" id="samples"></div></div>
+  <div class="card"><h2>New shopper: face scan only</h2>
+    <div class="row"><select id="g"><option>female</option><option>male</option></select><input id="fw" type="number" value="136" step="0.5" title="face width mm"></div>
+    <div class="row"><select id="fs"><option>Oval</option><option>Round</option><option>Square</option><option>Heart</option><option>Oblong</option><option>Diamond</option></select><input id="sph" type="number" value="-1.25" step="0.25" title="SPH"></div>
+    <div class="row"><input id="age" type="number" value="27" title="age"><select id="zone"><option>South</option><option>North</option><option>West</option><option>East</option></select><button onclick="newShopper()">Recommend</button></div>
+    <p class="mute">Face width (mm) and SPH. Try SPH −6 to see the power rule, or 118 mm to see the stylist exception.</p></div>
+  <div class="card"><h2>Trends: posts propose, demand verifies</h2><p class="mute" id="pst"></p><table id="themes"></table></div>
+</div>
+<div>
+  <div class="card"><h2 id="who">Pick a shopper</h2><div id="prof" class="mute"></div></div>
+  <div class="card"><h2>Ten picks</h2><div class="grid" id="picks"></div></div>
+  <div class="card"><h2>Guard</h2><div id="guard" class="mute">Rejected candidates and exceptions show here.</div></div>
+  <div class="card"><h2>Trace</h2><table id="steps"></table></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>x==null?'–':(100*x).toFixed(1)+'%';
+async function j(u){const r=await fetch(u);const d=await r.json();if(d.error)throw new Error(d.error);return d}
+async function init(){
+  const o=await j('/api/overview');const h=o.holdout.score||{};
+  $('score').innerHTML=`<tr><th></th><th class=num>hit@10</th></tr>
+   <tr><td>Most popular (size+vision+gender)</td><td class=num>8.8%</td></tr>
+   <tr><td>Own history, then popular</td><td class=num>18.7%</td></tr>
+   <tr><td><b>FitRec, all buyers</b></td><td class=num><b>${pct(h.all&&h.all['hit@10'])}</b></td></tr>
+   <tr><td>FitRec, returning</td><td class=num>${pct(h.returning&&h.returning['hit@10'])}</td></tr>
+   <tr><td>FitRec, first-time</td><td class=num>${pct(h.first_time&&h.first_time['hit@10'])}</td></tr>
+   <tr><td>Out-of-fit picks</td><td class=num>${pct(h.fit_miss_rate)}</td></tr>`;
+  const s=o.summary;$('cost').textContent=s.shoppers?`Official run: ${s.shoppers.toLocaleString()} shoppers in ${s.total_secs}s · ${s.ms_per_10_picks} ms per 10 picks · ₹${s.rs_per_1000_shoppers} per 1,000 shoppers · ${s.llm_calls} LLM calls`:'';
+  $('samples').innerHTML=['returning','first_time'].map(k=>`<div class=mute>${k.replace('_',' ')}</div>`+o.samples[k].map(i=>`<button onclick="$('sid').value='${i}';look()">${i}</button>`).join('')).join('');
+  $('pst').textContent=Object.entries(o.post_status).map(([k,v])=>`${k.replace('_',' ')} ${v}`).join(' · ');
+  $('themes').innerHTML='<tr><th>Theme</th><th class=num>Posts</th><th class=num>Frames</th><th class=num>Demand</th><th>Status</th></tr>'+o.themes.map(t=>`<tr><td>${esc(t.theme.replaceAll('_',' '))}</td><td class=num>${t.posts}</td><td class=num>${t.n_products}</td><td class=num>${t.momentum==null?'–':'×'+t.momentum.toFixed(2)}</td><td><span class="tag ${t.status}">${t.status}</span></td></tr>`).join('');
+}
+function render(d){
+  const p=d.shopper||{};$('who').textContent=p.shopper_id==='NEW'?'New shopper (typed in)':`Shopper ${p.shopper_id}`;
+  $('prof').innerHTML=p.face_width_mm?`${esc(p.gender)}, ${p.age_years} · ${esc(p.zone)} · ${esc(p.face_shape)} face · <b>${p.face_width_mm} mm</b> (${esc(p.size_band)}, fits ${p.fit_frame_width_min_mm}–${p.fit_frame_width_max_mm} mm) · SPH ${p.sph_right}/${p.sph_left}<br>History: ${Object.keys(d.history).length?Object.entries(d.history).map(([k,v])=>k+' '+v).join(', '):'none (first-time)'}`:'No record for this id.';
+  $('picks').innerHTML=d.picks.map((x,i)=>`<div class=pick><img loading=lazy src="${esc(x.image_url)}" alt=""><div class=n>${i+1}. ${esc(x.product_name)}</div><div>₹${Math.round(x.price)} · ${esc(x.frame_shape)}</div><div class=fit>✓ ${esc(x.fit)}</div><div class=why>${esc(x.why)}</div></div>`).join('')||'<p class=mute>No picks.</p>';
+  $('guard').innerHTML=(d.rejected.length?'<table><tr><th>Ranked</th><th>Frame</th><th>Blocked by</th></tr>'+d.rejected.map(r=>`<tr><td>#${r.rank_raw}</td><td>${esc(r.product_name)} (${r.frame_width_mm} mm, ${esc(r.rim_type)}, lens ${r.lens_width_mm})</td><td class=bad>${esc(r.reason)}</td></tr>`).join('')+'</table>':'<p>No candidate near the top broke a rule.</p>')+(d.exceptions.length?`<p class=bad>Exception: ${esc(d.exceptions[0].reason)}</p>`:'');
+  $('steps').innerHTML='<tr><th>Step</th><th class=num>ms</th><th>Detail</th></tr>'+d.steps.map(s=>`<tr><td>${esc(s.step)}</td><td class=num>${s.ms}</td><td class=mute>${esc(Object.entries(s).filter(([k])=>!['step','ms'].includes(k)).map(([k,v])=>k+': '+v).join(', '))}</td></tr>`).join('')+`<tr><td><b>total</b></td><td class=num><b>${d.total_ms}</b></td><td></td></tr>`;
+}
+async function look(){try{render(await j('/api/shopper?id='+encodeURIComponent($('sid').value.trim())))}catch(e){$('prof').textContent=e.message}}
+async function newShopper(){try{render(await j(`/api/new?gender=${$('g').value}&face_width_mm=${$('fw').value}&face_shape=${$('fs').value}&sph=${$('sph').value}&age=${$('age').value}&zone=${$('zone').value}`))}catch(e){$('prof').textContent=e.message}}
+init();
+</script></body></html>
