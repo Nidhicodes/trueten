@@ -24,6 +24,8 @@ def reasons(picks: pl.DataFrame, theme_of: pl.DataFrame | None = None) -> pl.Dat
         pl.when(C("trend_theme").is_not_null()).then(pl.lit("trending: ") + C("trend_theme").str.replace_all("_", " ")),
         pl.when(C("qty_on_hand") > 0).then(pl.lit("in stock nearby")),
     ]
+    if "risk_tier" in df.columns:
+        parts.append(pl.when(C("risk_tier") == "medium").then(pl.lit("try in store first: some return risk")))
     df = df.with_columns(why=pl.concat_str(parts, separator="; ", ignore_nulls=True))
     return df.with_columns(
         why=pl.when(C("why") == "").then(pl.lit("top seller for your size and segment")).otherwise(C("why")),

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import polars as pl
 
-from . import data, explain, features, guard, metrics, model, trends
+from . import data, explain, features, guard, metrics, model, risk, trends
 
 # Compute price for the cost line: AWS c7g.2xlarge on-demand, us-east-1 ($0.29/h), at Rs 85/$.
 RS_PER_HOUR = 0.29 * 85
@@ -76,13 +76,21 @@ def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = T
     tr.step("rank", t)
 
     t = time.time()
-    picks, rejected = guard.apply(scored, split.history, split.as_of)
+    rm = risk.fit(split.history, pack.shoppers, pack.catalog, split.as_of)
+    (out / "risk_model.json").write_text(json.dumps(rm.metrics, indent=2))
+    tr.step("train_risk_guard", t, **rm.metrics)
+
+    t = time.time()
+    picks, rejected = guard.apply(scored, split.history, split.as_of, risk=rm, shoppers=pack.shoppers, catalog=cat)
     rejected.write_csv(out / "guard_rejections.csv")
     picks, exceptions = guard.backfill(picks, pack.shoppers, cat, split.history, split.as_of, split.test_ids)
     exceptions.write_csv(out / "exceptions_for_stylist.csv")
     aud = guard.audit(picks, split.history, split.as_of)
     by_reason = rejected.with_columns(pl.col("reason").str.split(",")).explode("reason").group_by("reason").len()
-    tr.step("guard", t, rejected=rejected.height, by_reason=dict(by_reason.rows()), exceptions=exceptions.height, audit=aud)
+    tiers = dict(picks.group_by("risk_tier").len().rows()) if "risk_tier" in picks.columns else {}
+    exp_ret = float(picks["p_return"].mean()) if "p_return" in picks.columns else None
+    tr.step("guard", t, rejected=rejected.height, by_reason=dict(by_reason.rows()), exceptions=exceptions.height, pick_tiers=tiers,
+            expected_return_rate_of_picks=round(exp_ret, 4) if exp_ret is not None else None, audit=aud)
     if not aud["ok"]:
         raise SystemExit(f"guard audit failed: {aud}")
 
@@ -93,7 +101,7 @@ def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = T
         theme_of = (tres["theme_products"].filter(pl.col("theme").is_in(rising))
                     .group_by("product_id").agg(trend_theme=pl.col("theme").first()))
     exp = explain.reasons(picks, theme_of)
-    exp.select("shopper_id", "product_id", "score", "product_name", "frame_shape", "frame_color", "price", "image_url", "fit", "why").write_parquet(out / "picks_explained.parquet")
+    exp.select([c for c in ["shopper_id", "product_id", "score", "product_name", "frame_shape", "frame_color", "price", "image_url", "fit", "why", "risk_tier", "p_return"] if c in exp.columns]).write_parquet(out / "picks_explained.parquet")
     recs = picks.group_by("shopper_id", maintain_order=True).agg(product_ids=pl.col("product_id"))
     sub = (pl.DataFrame({"shopper_id": split.test_ids}).join(recs, on="shopper_id", how="left")
            .with_columns(product_ids=pl.col("product_ids").list.join(";")))
@@ -105,7 +113,8 @@ def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = T
     summary = {
         "shoppers": n, "total_secs": round(total, 1), "ms_per_10_picks": round(1000 * total / n, 2),
         "rs_per_1000_shoppers": round(RS_PER_HOUR * total / 3600 / n * 1000, 4), "llm_calls": 0,
-        "guard": aud,
+        "guard": aud, "risk_model": rm.metrics,
+        "expected_return_rate_of_picks": round(exp_ret, 4) if exp_ret is not None else None,
     }
     if split.truth is not None:
         summary["score"] = metrics.score(recs, split.truth, pack.shoppers, pack.catalog)

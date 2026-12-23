@@ -10,6 +10,7 @@ Rules (blockers):
   returned   shopper already returned this frame
   power      high-power Rx (SPH <= -5) with a rimless frame or lens wider than 54 mm
   duplicate  same frame twice in one list
+  risk       the return-risk model (risk.py) puts the pick in its high tier
 """
 from __future__ import annotations
 
@@ -34,11 +35,21 @@ def rule_columns(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime
     )
 
 
-def apply(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """scored: ranked candidates (shopper_id, product_id, score, record fields). Returns (picks, rejections)."""
+def apply(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime, risk=None, shoppers=None, catalog=None,
+          risk_depth: int = 40) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """scored: ranked candidates (shopper_id, product_id, score, record fields). Returns (picks, rejections).
+
+    With a risk model, the top `risk_depth` rule-passing candidates per shopper are scored for return
+    risk: high-risk ones are blocked (rule `risk`), medium ones pass with a "try in store first" flag."""
     df = rule_columns(scored, history, as_of).sort(["shopper_id", "score"], descending=[False, True])
     df = df.with_columns(v_duplicate=pl.int_range(pl.len()).over("shopper_id", "product_id") > 0)
     rules = ["v_fit", "v_unlaunched", "v_returned", "v_power", "v_duplicate"]
+    if risk is not None:
+        ok = df.filter(~pl.any_horizontal(rules)).group_by("shopper_id", maintain_order=True).head(risk_depth)
+        r = risk.score(ok.select("shopper_id", "product_id"), shoppers, catalog)
+        df = df.join(r, on=["shopper_id", "product_id"], how="left").with_columns(
+            v_risk=(C("risk_tier") == "high").fill_null(False), risk_tier=C("risk_tier").fill_null("unscored"))
+        rules = rules + ["v_risk"]
     df = df.with_columns(blocked=pl.any_horizontal(rules))
     # only rejections that would otherwise have entered the top 10 are worth logging
     df = df.with_columns(rank_raw=C("score").rank("ordinal", descending=True).over("shopper_id"))
