@@ -32,6 +32,7 @@ def main() -> None:
     try:
         from fitrec import model as fr  # registered once the main model exists
         MODELS["fitrec"] = fr.recommend
+        MODELS["fitrec_notrend"] = lambda s, p: fr.recommend(s, p, use_trends=False)
     except ImportError:
         pass
 

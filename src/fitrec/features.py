@@ -51,7 +51,7 @@ def _fits() -> pl.Expr:
 
 
 def build(history: pl.DataFrame, shoppers: pl.DataFrame, catalog: pl.DataFrame, stock: pl.DataFrame,
-          test_ids: list[str], as_of: dt.datetime, n_pop: int = 500, trend_boost: pl.DataFrame | None = None) -> pl.DataFrame:
+          test_ids: list[str], as_of: dt.datetime, n_pop: int = 900, trend_boost: pl.DataFrame | None = None) -> pl.DataFrame:
     cat = enrich_catalog(catalog) if "colour_fam" not in catalog.columns else catalog
     sh = shoppers.filter(pl.col("shopper_id").is_in(test_ids))
     hist = history.join(cat.select("product_id", *TASTE_ATTRS, "price", "product_gender"), on="product_id", how="left")
@@ -129,12 +129,28 @@ def build(history: pl.DataFrame, shoppers: pl.DataFrame, catalog: pl.DataFrame, 
         g = g.with_columns(((pl.col("n") + 1) * pl.col("N") / ((pl.col("ns") + 1) * (pl.col("np_") + 1))).log().alias(f"lift_{sa}_{pa}"))
         lift_tables.append((sa, pa, g.select(sa, pa, f"lift_{sa}_{pa}")))
 
+    # ---------- product-level lifts per shopper segment (what people like this person pick) ----------
+    seg_attrs = ["face_shape", "age_band", "zone", "vision_band", "face_proportion", "skin_tone"]
+    e120 = ord_.filter(pl.col("ts") >= as_of - dt.timedelta(days=120)).join(shoppers.select("shopper_id", "gender", *seg_attrs), on="shopper_id")
+    pg = e120.group_by("gender", "product_id").agg(pw=pl.col("w").sum()).with_columns(pshare=pl.col("pw") / pl.col("pw").sum().over("gender"))
+    seg_lift_tables = []
+    for a in seg_attrs:
+        g = (e120.group_by("gender", a, "product_id").agg(sw=pl.col("w").sum())
+             .with_columns(sshare=pl.col("sw") / pl.col("sw").sum().over("gender", a))
+             .join(pg, on=["gender", "product_id"])
+             # smoothed log of (share inside the segment / share across the gender)
+             .with_columns(((pl.col("sshare") * 1e4 + 1) / (pl.col("pshare") * 1e4 + 1)).log().alias(f"plift_{a}"))
+             .select("gender", a, "product_id", f"plift_{a}"))
+        seg_lift_tables.append((a, g))
+
     # ---------- assemble ----------
     f = cand.join(own, on=["shopper_id", "product_id"], how="left").join(prod, on="product_id", how="left").join(seg_pop, on=["gender", "size_band", "product_id"], how="left")
     for a, t in taste_tables.items():
         f = f.join(t, on=["shopper_id", a], how="left")
     for sa, pa, t in lift_tables:
         f = f.join(t, on=[sa, pa], how="left")
+    for a, t in seg_lift_tables:
+        f = f.join(t, on=["gender", a, "product_id"], how="left")
     f = f.join(tot, on="shopper_id", how="left")
     st = stock.select(pl.col("store_code").alias("home_store"), "product_id", "qty_on_hand")
     f = f.join(st, on=["home_store", "product_id"], how="left")
@@ -166,6 +182,7 @@ FEATURES = [
     "lift_face_shape_frame_shape", "lift_face_shape_rim_type", "lift_face_shape_colour_fam", "lift_face_proportion_frame_shape",
     "lift_age_band_price_tier", "lift_age_band_brand_fam", "lift_age_band_frame_shape", "lift_zone_price_tier", "lift_zone_brand_fam",
     "lift_vision_band_rim_type", "lift_vision_band_mat_fam", "lift_skin_tone_colour_fam", "lift_gender_product_gender", "lift_gender_frame_shape",
+    "plift_face_shape", "plift_age_band", "plift_zone", "plift_vision_band", "plift_face_proportion", "plift_skin_tone",
     "qty_on_hand", "fit_gap", "fit_signed", "price", "price_ratio", "over_cart_max", "launch_days", "is_sun",
     "high_power", "power_clash", "gender_match", "trend_score", "age_years",
 ]
