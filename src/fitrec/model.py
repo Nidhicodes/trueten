@@ -11,8 +11,8 @@ import polars as pl
 from . import data, features
 
 K = 10
-TRAIN_WINDOWS = 2          # how many earlier 14-day windows to learn from
-MAX_TRAIN_BUYERS = 8000    # per window, to bound memory and time
+TRAIN_WINDOWS = 3          # how many earlier 14-day windows to learn from
+MAX_TRAIN_BUYERS = 10000    # per window, to bound memory and time
 
 
 def _trend(pack, as_of, use_trends):
