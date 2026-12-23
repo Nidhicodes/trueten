@@ -21,6 +21,8 @@ non-buyers, scored the same way as the hidden set (hit@10, first-time shoppers s
 is a miss). The README's published reference scores on the hidden set are 17.9% and 9.4%; we have not seen the
 hidden set.
 
+Full write-up of every component: [docs/PROJECT.md](docs/PROJECT.md). Demo script with timings and Q&A: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Project site: [docs/site/](docs/site/index.html).
+
 ## Run it on new data, one command
 
 ```bash
