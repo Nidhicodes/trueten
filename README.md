@@ -51,6 +51,7 @@ Other commands:
 ```bash
 PYTHONPATH=src .venv/bin/python -m fitrec eval --as-of 2026-11-20 --out runs/holdout_risk   # score on a holdout
 PYTHONPATH=src .venv/bin/python tests/stress.py --ranker out/ranker.txt                     # live stress tests
+PYTHONPATH=src .venv/bin/python tests/stress_agent.py                                       # agent guard tests
 PYTHONPATH=src .venv/bin/python -m fitrec.monitor --picks out/submission.csv --as-of 2026-12-04 --data <newer data>
 .venv/bin/python evals/business_case.py --cost-per-return 300                              # returns avoided
 PYTHONPATH=src .venv/bin/python -m fitrec.demo --out out                                   # UI at http://127.0.0.1:8765
@@ -90,9 +91,33 @@ The UI is prebuilt into `src/fitrec/web_dist`, so it needs no Node. To change it
 |---|---|---|
 | P1 Job done | 28.1% / 27.4% hit@10 on two holdouts vs 18.8% / 18.7% for the best reference; 0 out-of-fit picks; first-time shoppers 13.2% | `evals/run_eval.py`, `fitrec eval` |
 | P2 Grounding | Modular steps over structured records (shopper, frame, store, look). Context graph: shopper → frame → co-chosen frame, same model family, look, store. Per-shopper memory, built from the log and updated incrementally per event; the UI's "Shopper tries this on" updates it and re-ranks live | `features.py`, `graph.py`, `demo.py` |
-| P3 Evals, verification, post-deploy | Repeatable holdout eval on two windows; independent output audit; step-level trace; 9 stress tests; post-deploy monitor that scores live picks against new orders, alerts and can retrain | `metrics.py`, `guard.audit`, `tests/stress.py`, `monitor.py` |
-| P4 Guards and human review | Rule guard independent of the ranker; return-risk guard model with three tiers; exception list for a store stylist instead of a guess | `guard.py`, `risk.py` |
+| P3 Evals, verification, post-deploy | Repeatable holdout eval on two windows; independent output audit; step-level trace; 15 stress tests (9 pipeline, 6 agent); post-deploy monitor that scores live picks against new orders, alerts and can retrain | `metrics.py`, `guard.audit`, `tests/stress.py`, `monitor.py` |
+| P4 Guards and human review | Rule guard independent of the ranker; return-risk guard model with three tiers; exception list for a store stylist instead of a guess; stylist agent whose every write passes an injection classifier (Llama Prompt Guard 2), a code action guard and a reply check | `guard.py`, `risk.py` |
 | P5 Cost and impact | ₹0.06 to ₹0.13 per 1,000 shoppers of compute, 9 to 19 ms per 10 picks in batch, about 0.5 s for one shopper live, 0 LLM calls; returns avoided per 10 lakh orders (below) | `summary.json`, `evals/business_case.py` |
+
+### Stylist agent (UI tab "Stylist agent", `src/fitrec/agent.py`)
+
+A shopper types a request ("black square eyeglasses for office, under ₹2,000", or Hinglish such as "college ke
+liye stylish chashma, 1000 tak"). An LLM on Groq plans and calls four tools over the same records the ranker
+uses: `get_profile`, `recommend` (the guarded ranking, narrowed by shape, colour, rim, price and type), `explain`,
+and `add_to_tryon`, the only write. The model never decides what is safe:
+
+| Guard | What it does | Kind |
+|---|---|---|
+| Input guard | Llama Prompt Guard 2 scores the request; above 0.5 it is refused before any planning | dedicated guard model |
+| Tool scope | the model can only act for the shopper in the session; a `shopper_id` argument is dropped | code |
+| Action guard | every frame saved must exist, fit the face, not be high return risk or already returned, and stay within the budget **read by code from the shopper's own words**; at most 5; medium risk is held for the shopper's OK | code + the return-risk model |
+| Reply check | if the reply claims frames the guard did not save, it is replaced with one built from the records | code |
+
+Measured on live calls: about 1 to 3 seconds and ₹0.06 to ₹0.14 per request with `openai/gpt-oss-120b`
+(Groq list price $0.33 / $0.71 per 1M tokens). A rate-limited model hands over to `openai/gpt-oss-20b`; with no
+`GROQ_API_KEY`, or if both are unavailable, a rule parser drives the same tools and guards, so the demo never
+breaks. Put the key in `.env` as `GROQ_API_KEY=...` (git-ignored). On Groq's free tier each model allows 100
+requests a day and 8,000 tokens a minute, about 20 conversations a day.
+
+`tests/stress_agent.py` checks the guards without calling the planner: out-of-fit, over-budget and unknown frames
+are refused, a false "I added it" reply is replaced, an injection is blocked, and the list is capped at 5.
+Together with `tests/stress.py` that is 15 of 15 passing.
 
 ### Business case
 

@@ -43,6 +43,8 @@ class App:
         self.risk = risk.fit(self.hist, self.pack.shoppers, self.pack.catalog, self.as_of)
         self.base_hist = self.hist
         self._rebuild_graph()
+        from .agent import Stylist
+        self.stylist = Stylist(self)
         self.out = out
         sr = Path("runs/stress/results.json")
         self.stress = json.loads(sr.read_text()) if sr.exists() else []
@@ -90,9 +92,21 @@ class App:
     def reset(self):
         self.hist = self.base_hist
         self._rebuild_graph()
+        self.stylist._rank_cache = {}
         return {"ok": True}
 
-    def recommend(self, shoppers: pl.DataFrame, sid: str) -> dict:
+    def ask(self, sid: str, text: str) -> dict:
+        if not sid or not text.strip():
+            raise ValueError("id and q are required")
+        self.stylist._rank_cache = {}
+        out = self.stylist.run(sid, text.strip()[:1000])
+        prof = self.stylist.t_profile(sid)
+        out["shopper"] = {k: prof.get(k) for k in ["shopper_id", "face_width_mm", "fit_window_mm", "size_band", "face_shape"]}
+        out["model"] = out.get("planner") or (" / ".join(m for m in __import__("fitrec.agent", fromlist=["MODELS"]).MODELS) + " on Groq" if self.stylist.client else "rule parser (no GROQ_API_KEY)")
+        return out
+
+    def recommend(self, shoppers: pl.DataFrame, sid: str, depth: int = 10) -> dict:
+        """depth > 10 also returns `pool`: the top `depth` guarded frames, for the stylist agent to filter."""
         t0 = time.perf_counter()
         steps = []
         t = time.perf_counter()
@@ -102,8 +116,8 @@ class App:
         scored = model.rank(self.booster, f)
         steps.append({"step": "rank (LightGBM)", "ms": round(1000 * (time.perf_counter() - t))})
         t = time.perf_counter()
-        picks, rej = guard.apply(scored, self.hist, self.as_of, risk=self.risk, shoppers=shoppers, catalog=self.cat)
-        picks, exc = guard.backfill(picks, shoppers, self.cat, self.hist, self.as_of, [sid])
+        pool, rej = guard.apply(scored, self.hist, self.as_of, risk=self.risk, shoppers=shoppers, catalog=self.cat, risk_depth=max(40, depth), k=depth)
+        picks, exc = guard.backfill(pool.head(10), shoppers, self.cat, self.hist, self.as_of, [sid])
         aud = guard.audit(picks, self.hist, self.as_of)
         steps.append({"step": "guard", "ms": round(1000 * (time.perf_counter() - t)), "rejected": rej.height, "audit_ok": aud["ok"]})
         exp = explain.reasons(picks, self.theme_of)
@@ -124,7 +138,12 @@ class App:
             lo, hi = prof["fit_frame_width_min_mm"].item(), prof["fit_frame_width_max_mm"].item()
             base = b.with_columns(fits=pl.col("frame_width_mm").is_between(lo, hi)).select("product_id", "product_name", "image_url", "price", "frame_width_mm", "fits").to_dicts()
         hist_n = self.hist.filter(pl.col("shopper_id") == sid).group_by("event_type").len()
+        pool_rows = []
+        if depth > 10:
+            pexp = explain.reasons(pool, self.theme_of).join(gp.select("product_id", "graph_via"), on="product_id", how="left").join(names, on="graph_via", how="left")
+            pool_rows = pexp.select([c for c in cols if c in pexp.columns]).to_dicts()
         return {
+            "pool": pool_rows,
             "shopper": prof.select("shopper_id", "gender", "age_years", "zone", "face_shape", "face_width_mm", "size_band",
                                    "fit_frame_width_min_mm", "fit_frame_width_max_mm", "sph_right", "sph_left", "home_store").to_dicts()[0] if prof.height else {"shopper_id": sid},
             "history": dict(hist_n.rows()),
@@ -202,6 +221,8 @@ def serve(app: App, port: int):
                     self._json(app.new_shopper(q))
                 elif u.path == "/api/event":
                     self._json(app.add_event(q.get("id", "").strip(), q.get("product", "").strip(), q.get("kind", "try_on")))
+                elif u.path == "/api/ask":
+                    self._json(app.ask(q.get("id", "").strip(), q.get("q", "")))
                 elif u.path == "/api/reset":
                     self._json(app.reset())
                 else:

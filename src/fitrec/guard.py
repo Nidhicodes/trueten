@@ -36,7 +36,7 @@ def rule_columns(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime
 
 
 def apply(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime, risk=None, shoppers=None, catalog=None,
-          risk_depth: int = 40) -> tuple[pl.DataFrame, pl.DataFrame]:
+          risk_depth: int = 40, k: int = K) -> tuple[pl.DataFrame, pl.DataFrame]:
     """scored: ranked candidates (shopper_id, product_id, score, record fields). Returns (picks, rejections).
 
     With a risk model, the top `risk_depth` rule-passing candidates per shopper are scored for return
@@ -56,7 +56,7 @@ def apply(scored: pl.DataFrame, history: pl.DataFrame, as_of: dt.datetime, risk=
     rejected = (df.filter(C("blocked") & (C("rank_raw") <= K + 20))
                 .with_columns(reason=pl.concat_str([pl.when(C(r)).then(pl.lit(r[2:])) for r in rules], separator=",", ignore_nulls=True))
                 .select("shopper_id", "product_id", "rank_raw", "reason"))
-    picks = df.filter(~C("blocked")).group_by("shopper_id", maintain_order=True).head(K)
+    picks = df.filter(~C("blocked")).group_by("shopper_id", maintain_order=True).head(k)
     return picks, rejected
 
 

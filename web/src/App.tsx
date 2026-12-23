@@ -8,14 +8,15 @@ import { Wordmark } from "./components/Logo";
 import { CountUp } from "./components/ui";
 import { ProofPage } from "./pages/Proof";
 import { ShopperPage } from "./pages/Shopper";
+import { StylistPage } from "./pages/Stylist";
 import { TrendsPage } from "./pages/Trends";
 
-const TABS = [{ v: "shop", l: "Shopper" }, { v: "trends", l: "Trends" }, { v: "proof", l: "Proof" }];
+const TABS = [{ v: "shop", l: "Shopper" }, { v: "stylist", l: "Stylist agent" }, { v: "trends", l: "Trends" }, { v: "proof", l: "Proof" }];
 
 export default function App() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [err, setErr] = useState("");
-  const [tab, setTabState] = useState(() => (["shop", "trends", "proof"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "shop"));
+  const [tab, setTabState] = useState(() => (["shop", "stylist", "trends", "proof"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "shop"));
   const setTab = (t: string) => { setTabState(t); history.replaceState(null, "", "#" + t); };
   useEffect(() => { api.overview().then(setOv).catch((e) => setErr(e.message)); }, []);
   const h = ov?.holdout?.score, s = ov?.summary;
@@ -60,6 +61,7 @@ export default function App() {
               <AnimatePresence mode="wait">
                 <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
                   {tab === "shop" && <ShopperPage ov={ov} />}
+                  {tab === "stylist" && <StylistPage ov={ov} />}
                   {tab === "trends" && <TrendsPage ov={ov} />}
                   {tab === "proof" && <ProofPage ov={ov} />}
                 </motion.div>
