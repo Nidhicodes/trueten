@@ -37,7 +37,7 @@ class Trace:
         return time.time() - self.t0
 
 
-def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = True) -> dict:
+def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = True, ranker: str | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     tr = Trace(out)
 
@@ -56,9 +56,14 @@ def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = T
             gaps=themes.filter(pl.col("status") == "gap")["theme"].to_list(), llm_calls=0)
 
     t = time.time()
-    booster = model.fit(pack, split.as_of, use_trends=use_trends, log=lambda m: None)
-    booster.save_model(str(out / "ranker.txt"))
-    tr.step("train_ranker", t, windows=model.TRAIN_WINDOWS, trees=booster.num_trees())
+    if ranker:
+        import lightgbm as lgb
+        booster = lgb.Booster(model_file=ranker)
+        tr.step("load_ranker", t, path=ranker, trees=booster.num_trees())
+    else:
+        booster = model.fit(pack, split.as_of, use_trends=use_trends, log=lambda m: None)
+        booster.save_model(str(out / "ranker.txt"))
+        tr.step("train_ranker", t, windows=model.TRAIN_WINDOWS, trees=booster.num_trees())
 
     t = time.time()
     boost = trends.boost(tres) if use_trends else None
@@ -118,6 +123,7 @@ def main(argv=None):
     r.add_argument("--out", default="out")
     r.add_argument("--as-of", default=None, help="defaults to the as_of column of the test file")
     r.add_argument("--no-trends", action="store_true")
+    r.add_argument("--ranker", default=None, help="reuse a saved ranker.txt instead of retraining")
     e = sub.add_parser("eval", help="score on a local 14-day holdout")
     e.add_argument("--data", default=str(data.DEFAULT_DIR))
     e.add_argument("--as-of", default="2026-11-20")
@@ -138,7 +144,7 @@ def main(argv=None):
         split = data.Split(as_of=t0, history=pack.events.filter(pl.col("ts") < t0), test_ids=tdf["shopper_id"].to_list(), truth=None)
     else:
         split = data.local_split(pack, dt.date.fromisoformat(a.as_of))
-    s = pipeline(pack, split, Path(a.out), use_trends=not a.no_trends)
+    s = pipeline(pack, split, Path(a.out), use_trends=not a.no_trends, ranker=getattr(a, "ranker", None))
     print(json.dumps(s, indent=2, default=str))
 
 
