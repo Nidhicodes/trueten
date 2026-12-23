@@ -14,7 +14,7 @@ from pathlib import Path
 
 import polars as pl
 
-from . import data, explain, features, guard, metrics, model, risk, trends
+from . import data, explain, features, graph, guard, metrics, model, risk, trends
 
 # Compute price for the cost line: AWS c7g.2xlarge on-demand, us-east-1 ($0.29/h), at Rs 85/$.
 RS_PER_HOUR = 0.29 * 85
@@ -107,6 +107,11 @@ def pipeline(pack: data.Pack, split: data.Split, out: Path, use_trends: bool = T
            .with_columns(product_ids=pl.col("product_ids").list.join(";")))
     sub.write_csv(out / "submission.csv")
     tr.step("write", t, rows=sub.height, empty=int(sub["product_ids"].is_null().sum()))
+
+    t = time.time()
+    mem = graph.Memory.build(split.history, pack.catalog, split.as_of)
+    mem.save(out / "memory")
+    tr.step("memory", t, rows=mem.rows.height, as_of=str(mem.as_of))
 
     total = tr.total()
     n = len(split.test_ids)

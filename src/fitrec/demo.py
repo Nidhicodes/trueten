@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlparse
 import lightgbm as lgb
 import polars as pl
 
-from . import baselines, data, explain, features, guard, model, trends
+from . import baselines, data, explain, features, graph, guard, model, risk, trends
 
 def _age_band(age: int) -> str:
     lo = max(18, age // 5 * 5)
@@ -40,11 +40,14 @@ class App:
         self.theme_of = (self.tres["theme_products"].filter(pl.col("theme").is_in(rising))
                          .group_by("product_id").agg(trend_theme=pl.col("theme").first()))
         self.seg_pop = baselines.segment_popular(self.hist, self.pack.shoppers, self.as_of)
+        self.risk = risk.fit(self.hist, self.pack.shoppers, self.pack.catalog, self.as_of)
+        self.base_hist = self.hist
+        self._rebuild_graph()
         self.out = out
         sr = Path("runs/stress/results.json")
         self.stress = json.loads(sr.read_text()) if sr.exists() else []
         self.summary = json.loads((out / "summary.json").read_text()) if (out / "summary.json").exists() else {}
-        hold = Path("runs/holdout3/summary.json")
+        hold = Path("runs/holdout_risk/summary.json")
         self.holdout = json.loads(hold.read_text()) if hold.exists() else {}
         self.trace = [json.loads(l) for l in (out / "trace.jsonl").read_text().splitlines()] if (out / "trace.jsonl").exists() else []
         test = pl.read_csv(Path(data_dir) / "test_shoppers.csv")["shopper_id"]
@@ -62,6 +65,33 @@ class App:
         }
         print(f"demo ready in {time.time()-t:.1f}s", flush=True)
 
+    def _rebuild_graph(self):
+        self.edges = graph.shopper_frame_edges(self.hist, self.as_of)
+        self.cochosen = graph.co_chosen(self.hist, self.as_of)
+        self.memory = graph.Memory.build(self.hist, self.pack.catalog, self.as_of)
+
+    def add_event(self, sid: str, pid: str, kind: str) -> dict:
+        """Live demo of memory: append one event for this shopper, update memory incrementally, re-rank."""
+        if kind not in ("view", "try_on", "add_to_cart", "return"):
+            raise ValueError("kind must be view, try_on, add_to_cart or return")
+        if self.pack.catalog.filter(pl.col("product_id") == pid).height == 0:
+            raise ValueError("unknown frame")
+        ts = self.as_of - dt.timedelta(minutes=1)
+        row = {c: None for c in self.hist.columns} | {"event_id": -1, "ts": ts, "shopper_id": sid, "session_id": -1, "channel": "app",
+                                                      "store_code": "", "event_type": kind, "product_id": pid, "order_id": "", "return_reason": ""}
+        ev = pl.DataFrame([row], schema=self.hist.schema)
+        self.hist = pl.concat([self.hist, ev])
+        self.memory = graph.Memory(self.memory.rows, self.as_of - dt.timedelta(minutes=2), self.memory.half_life).update(ev, self.pack.catalog, self.as_of)
+        self.edges = graph.shopper_frame_edges(self.hist, self.as_of)
+        out = self.recommend(self.pack.shoppers, sid)
+        out["event_added"] = {"kind": kind, "product_id": pid}
+        return out
+
+    def reset(self):
+        self.hist = self.base_hist
+        self._rebuild_graph()
+        return {"ok": True}
+
     def recommend(self, shoppers: pl.DataFrame, sid: str) -> dict:
         t0 = time.perf_counter()
         steps = []
@@ -72,13 +102,18 @@ class App:
         scored = model.rank(self.booster, f)
         steps.append({"step": "rank (LightGBM)", "ms": round(1000 * (time.perf_counter() - t))})
         t = time.perf_counter()
-        picks, rej = guard.apply(scored, self.hist, self.as_of)
+        picks, rej = guard.apply(scored, self.hist, self.as_of, risk=self.risk, shoppers=shoppers, catalog=self.cat)
         picks, exc = guard.backfill(picks, shoppers, self.cat, self.hist, self.as_of, [sid])
         aud = guard.audit(picks, self.hist, self.as_of)
         steps.append({"step": "guard", "ms": round(1000 * (time.perf_counter() - t)), "rejected": rej.height, "audit_ok": aud["ok"]})
         exp = explain.reasons(picks, self.theme_of)
+        t = time.perf_counter()
+        gp = graph.traverse(self.edges, self.cochosen, self.pack.catalog, [sid], keep=400)
+        names = self.pack.catalog.select(pl.col("product_id").alias("graph_via"), pl.col("product_name").alias("graph_via_name"))
+        exp = exp.join(gp.select("product_id", "graph_via", "graph_co", "graph_family"), on="product_id", how="left").join(names, on="graph_via", how="left")
+        steps.append({"step": "context graph", "ms": round(1000 * (time.perf_counter() - t)), "paths": int(exp["graph_via"].is_not_null().sum())})
         cols = ["product_id", "product_name", "brand_name", "frame_shape", "frame_color", "rim_type", "classification", "price",
-                "image_url", "side_image_url", "frame_width_mm", "fit", "why", "score"]
+                "image_url", "side_image_url", "frame_width_mm", "fit", "why", "score", "risk_tier", "p_return", "graph_via_name", "graph_family"]
         rej_rows = rej.join(self.pack.catalog.select("product_id", "product_name", "frame_width_mm", "rim_type", "lens_width_mm"), on="product_id").head(10)
         prof = shoppers.filter(pl.col("shopper_id") == sid)
         base = []
@@ -94,6 +129,7 @@ class App:
                                    "fit_frame_width_min_mm", "fit_frame_width_max_mm", "sph_right", "sph_left", "home_store").to_dicts()[0] if prof.height else {"shopper_id": sid},
             "history": dict(hist_n.rows()),
             "baseline": base,
+            "memory": self.memory.profile(sid) if sid != "NEW" else {"likes": {}, "avoids": []},
             "picks": exp.select([c for c in cols if c in exp.columns]).to_dicts(),
             "rejected": rej_rows.to_dicts(),
             "exceptions": exc.to_dicts(),
@@ -116,7 +152,10 @@ class App:
 
     def overview(self) -> dict:
         th = self.tres["themes"].select("theme", "posts", "n_products", "momentum", "status").to_dicts()
-        return {"stress": self.stress, "summary": self.summary, "holdout": self.holdout, "trace": self.trace, "themes": th, "samples": self.samples,
+        return {"risk_model": self.risk.metrics, "business": json.loads(Path("runs/business_case.json").read_text()) if Path("runs/business_case.json").exists() else {},
+                "holdout2": json.loads(Path("runs/holdout_nov06/summary.json").read_text()) if Path("runs/holdout_nov06/summary.json").exists() else {},
+                "monitor": {k: json.loads(Path(f"runs/{k}/monitor_report.json").read_text()) for k in ["monitor_ok", "monitor_bad"] if Path(f"runs/{k}/monitor_report.json").exists()},
+                "stress": self.stress, "summary": self.summary, "holdout": self.holdout, "trace": self.trace, "themes": th, "samples": self.samples,
                 "post_status": dict(self.tres["posts"].group_by("status").len().rows())}
 
 
@@ -161,6 +200,10 @@ def serve(app: App, port: int):
                     self._json(app.recommend(app.pack.shoppers, sid))
                 elif u.path == "/api/new":
                     self._json(app.new_shopper(q))
+                elif u.path == "/api/event":
+                    self._json(app.add_event(q.get("id", "").strip(), q.get("product", "").strip(), q.get("kind", "try_on")))
+                elif u.path == "/api/reset":
+                    self._json(app.reset())
                 else:
                     self._json({"error": "not found"}, 404)
             except Exception as e:  # keep the demo up on a bad request, and say what broke

@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, CheckCircle2, Clock3, Loader2, ScanFace, Search, ShieldCheck, UserRound } from "lucide-react";
+import { AlertTriangle, Ban, Brain, CheckCircle2, Clock3, Loader2, RotateCcw, ScanFace, Search, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { api, Overview, Rec, sizeBand } from "../api";
@@ -8,8 +8,9 @@ import { Badge, Banner, Card, Range, Segmented } from "../components/ui";
 
 const RULES: Record<string, string> = {
   fit: "outside fit window", power: "high power + rimless or wide lens", returned: "already returned", unlaunched: "not launched yet", duplicate: "duplicate",
+  risk: "high return risk (guard model)",
 };
-const STEP_COLORS = ["#0e1b3d", "#00a3a6", "#6d4aff", "#f79009"];
+const STEP_COLORS = ["#0e1b3d", "#00a3a6", "#6d4aff", "#f79009", "#12a150"];
 
 export function ShopperPage({ ov }: { ov: Overview }) {
   const [id, setId] = useState("");
@@ -24,6 +25,13 @@ export function ShopperPage({ ov }: { ov: Overview }) {
     try { setRec(await p); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   const look = (v = id) => { const s = v.trim(); if (!s) return; setId(s); run(api.shopper(s)); };
+  const [last, setLast] = useState("");
+  const tryOn = (p: { product_id: string; product_name: string }) => {
+    const sid = rec?.shopper?.shopper_id;
+    if (!sid) return;
+    setLast(p.product_name);
+    run(api.event(sid, p.product_id, "try_on"));
+  };
   useEffect(() => { if (ov.samples.returning[0]) look(ov.samples.returning[0]); }, []);
 
   const s = rec?.shopper;
@@ -96,6 +104,16 @@ export function ShopperPage({ ov }: { ov: Overview }) {
                 <div className="mt-2 text-[12px] text-mute">
                   {Object.keys(rec!.history).length ? Object.entries(rec!.history).map(([k, v]) => `${v} ${k.replace("_", " ")}`).join(" · ") : "No history: first visit"}
                 </div>
+                {rec!.memory && Object.keys(rec!.memory.likes).length > 0 && (
+                  <motion.div layout className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="flex items-center gap-1 text-[11px] font-bold text-violet"><Brain size={12} />Remembers</span>
+                    {Object.entries(rec!.memory.likes).filter(([k]) => ["frame_shape", "frame_color", "rim_type"].includes(k)).flatMap(([, v]) => v.slice(0, 2)).map((v) => (
+                      <motion.span layout key={v} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                        className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet">{v}</motion.span>
+                    ))}
+                    {rec!.memory.avoids.slice(0, 3).map((v) => <span key={"a" + v} className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose">avoids {v}</span>)}
+                  </motion.div>
+                )}
               </div>
               <div>
                 <div className="mb-1 text-[11px] font-semibold text-mute">Frame widths that fit this face · a tick for each frame below</div>
@@ -111,6 +129,15 @@ export function ShopperPage({ ov }: { ov: Overview }) {
             {err && <Banner key="err" tone="rose" icon={<AlertTriangle size={16} />}>{err}</Banner>}
             {rec && view === "ours" && rec.exceptions.length > 0 && (
               <Banner key="exc" tone="amber" icon={<AlertTriangle size={16} />}><b>Handed to a stylist.</b> {rec.exceptions[0].reason}. Only the {rec.picks.length} frames that fit are shown.</Banner>
+            )}
+            {rec && rec.event_added && view === "ours" && (
+              <Banner key={"ev" + rec.total_ms} tone="teal" icon={<Sparkles size={16} />}>
+                <span className="flex flex-wrap items-center gap-2">
+                  Memory updated: the shopper tried on <b>{last}</b>. The ten were re-ranked in {rec.total_ms} ms.
+                  <button onClick={() => { const sid = rec.shopper.shopper_id; api.reset().then(() => look(sid)); }}
+                    className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[12px] font-semibold text-teal-600"><RotateCcw size={12} />Reset demo</button>
+                </span>
+              </Banner>
             )}
             {rec && view === "ours" && rec.picks.length > 0 && (
               <Banner key="ok" tone="leaf" icon={<ShieldCheck size={16} />}>All {rec.picks.length} picks sit inside the fit window. Hover a frame to see it from the side.</Banner>
@@ -128,7 +155,7 @@ export function ShopperPage({ ov }: { ov: Overview }) {
             {rec && (
               <motion.div key={(s?.shopper_id ?? "") + view + rec.total_ms} variants={gridVariants} initial="hidden" animate="show"
                 className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-4">
-                {view === "ours" ? rec.picks.map((p, i) => <FrameCard key={p.product_id} p={p} i={i} />) : rec.baseline.map((p, i) => <BaseCard key={p.product_id} p={p} i={i} />)}
+                {view === "ours" ? rec.picks.map((p, i) => <FrameCard key={p.product_id} p={p} i={i} onTry={s?.shopper_id && s.shopper_id !== "NEW" && s.face_width_mm ? tryOn : undefined} />) : rec.baseline.map((p, i) => <BaseCard key={p.product_id} p={p} i={i} />)}
               </motion.div>
             )}
           </div>
@@ -161,14 +188,14 @@ export function ShopperPage({ ov }: { ov: Overview }) {
                 <div className="flex h-8 overflow-hidden rounded-xl bg-canvas">
                   {rec.steps.map((st, i) => (
                     <motion.div key={st.step + rec.total_ms} initial={{ width: 0 }} animate={{ width: `${Math.max(7, (st.ms / total) * 100)}%` }} transition={{ delay: i * 0.12, duration: 0.5 }}
-                      className="grid place-items-center text-[11px] font-bold text-white" style={{ background: STEP_COLORS[i % 4] }}>{st.ms}</motion.div>
+                      className="grid place-items-center text-[11px] font-bold text-white" style={{ background: STEP_COLORS[i % 5] }}>{st.ms}</motion.div>
                   ))}
                 </div>
                 <div className="mt-3 space-y-1.5">
                   {rec.steps.map((st, i) => (
                     <div key={st.step} className="flex items-center gap-2 text-[12px]">
-                      <span className="h-2.5 w-2.5 rounded-sm" style={{ background: STEP_COLORS[i % 4] }} /><span className="font-semibold">{st.step}</span>
-                      <span className="text-mute">{st.candidates != null && `${st.candidates} candidates`}{st.rejected != null && `${st.rejected} blocked · audit ${st.audit_ok ? "clean" : "failed"}`}</span>
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ background: STEP_COLORS[i % 5] }} /><span className="font-semibold">{st.step}</span>
+                      <span className="text-mute">{st.candidates != null && `${st.candidates} candidates`}{st.rejected != null && `${st.rejected} blocked · audit ${st.audit_ok ? "clean" : "failed"}`}{(st as any).paths != null && `${(st as any).paths} picks reached by a graph path`}</span>
                       <span className="tabular ml-auto text-mute">{st.ms} ms</span>
                     </div>
                   ))}

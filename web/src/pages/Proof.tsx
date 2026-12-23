@@ -1,4 +1,4 @@
-import { Activity, CheckCircle2, Gauge, ListChecks, Target, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, Gauge, IndianRupee, ListChecks, Radar, ShieldCheck, Target, XCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { nice, Overview, pct } from "../api";
 import { Card } from "../components/ui";
@@ -6,7 +6,9 @@ import { Card } from "../components/ui";
 const COLORS = ["#0e1b3d", "#00a3a6", "#6d4aff", "#f79009", "#12a150", "#d92d20", "#667085"];
 
 export function ProofPage({ ov }: { ov: Overview }) {
-  const h = ov.holdout?.score ?? {}, s = ov.summary ?? {};
+  const h = ov.holdout?.score ?? {}, s = ov.summary ?? {}, h2 = ov.holdout2?.score ?? {};
+  const rm = ov.risk_model ?? {}, bc = ov.business ?? {};
+  const fitRate = (fits: boolean) => (bc.measured_return_rate_by_fit ?? []).find((r: any) => r.fits === fits)?.return_rate;
   const bars = [
     { name: "Most popular (size, vision, gender)", v: 0.088, us: false },
     { name: "Same, fit-filtered", v: 0.0971, us: false },
@@ -38,6 +40,9 @@ export function ProofPage({ ov }: { ov: Overview }) {
               </div>
             ))}
           </div>
+          <div className="mb-2 rounded-xl bg-canvas px-3 py-2 text-[12px]">
+            <b>Second window, 6 – 20 Nov:</b> TrueTen {pct(h2.all?.["hit@10"])} against 18.7% for own-history-then-popular. The gain holds across windows.
+          </div>
           <p className="text-[12px] text-mute">Out-of-fit picks: TrueTen {pct(h.fit_miss_rate)}, most-popular list 11.8%. Scores from our own holdout, not Lenskart's hidden set.</p>
         </Card>
         <Card title="Official run · test shoppers as of 4 Dec" icon={<Gauge size={14} />}>
@@ -52,6 +57,49 @@ export function ProofPage({ ov }: { ov: Overview }) {
               </motion.div>
             ))}
           </dl>
+        </Card>
+      </div>
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Card title="Return-risk guard model" icon={<ShieldCheck size={14} />}>
+          <p className="-mt-2 mb-3 text-[13px] text-mute">A second model, trained only on returns, sorts every allowed pick into a tier. Checked on a month of orders it never saw.</p>
+          <div className="mb-3 flex items-baseline gap-2"><span className="text-[30px] font-extrabold">{rm.auc ?? "–"}</span><span className="text-[13px] text-mute">AUC on {(rm.check_orders ?? 0).toLocaleString()} unseen orders</span></div>
+          {[["low", "shown", "#12a150"], ["medium", "shown, 'try in store first'", "#f79009"], ["high", "blocked, list refilled", "#d92d20"]].map(([t, act, col], i) => (
+            <motion.div key={t} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 * i }} className="mb-2 rounded-xl border border-line p-3">
+              <div className="flex items-center justify-between text-[13px]"><span className="font-bold capitalize" style={{ color: col }}>{t} risk</span><span className="text-mute">{act}</span></div>
+              <div className="mt-1 flex justify-between text-[12px] text-mute"><span>{pct(rm[`${t}_share`])} of orders</span><span>actually returned: <b className="text-ink">{pct(rm[`${t}_actual_return_rate`])}</b></span></div>
+            </motion.div>
+          ))}
+        </Card>
+        <Card title="Business case" icon={<IndianRupee size={14} />}>
+          <p className="-mt-2 mb-3 text-[13px] text-mute">From the event log: a frame that does not fit comes back far more often.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-rose-50 p-3"><div className="text-[24px] font-extrabold text-rose">{pct(fitRate(false))}</div><div className="text-[12px] text-[#8f1d14]">returned when the frame did not fit</div></div>
+            <div className="rounded-xl bg-leaf-50 p-3"><div className="text-[24px] font-extrabold text-leaf">{pct(fitRate(true))}</div><div className="text-[12px] text-[#0b6b35]">returned when it fit</div></div>
+          </div>
+          <div className="mt-3 space-y-1.5 text-[13px]">
+            <div className="flex justify-between"><span className="text-mute">Predicted return rate, most-popular list</span><b>{pct(bc.predicted_return_rate_popular_list)}</b></div>
+            <div className="flex justify-between"><span className="text-mute">Predicted return rate, TrueTen</span><b className="text-leaf">{pct(bc.predicted_return_rate_trueten)}</b></div>
+            <div className="flex justify-between border-t border-line pt-1.5"><span className="text-mute">Returns avoided per 10 lakh orders</span><b>{bc.returns_avoided?.toLocaleString("en-IN") ?? "–"}</b></div>
+            <div className="flex justify-between"><span className="text-mute">At ₹{bc.cost_per_return_rs_ASSUMED ?? "–"} per return (assumed)</span><b>{bc.saving_rs ? `₹${(bc.saving_rs / 1e7).toFixed(2)} crore` : "–"}</b></div>
+          </div>
+          <p className="mt-2 text-[11px] text-mute">Cost per return is an assumption; the rest is measured or predicted from the data.</p>
+        </Card>
+        <Card title="Post-deploy monitor" icon={<Radar size={14} />}>
+          <p className="-mt-2 mb-3 text-[13px] text-mute">After go-live, picks are scored against what shoppers did. An alert retrains and re-ranks.</p>
+          {[["monitor_ok", "TrueTen picks, 20 Nov – 4 Dec"], ["monitor_bad", "Broken deploy (popular list, no guard)"]].map(([k, label]) => {
+            const m = ov.monitor?.[k]; if (!m) return null;
+            return (
+              <div key={k} className="mb-2 rounded-xl border border-line p-3">
+                <div className="flex items-center justify-between text-[13px]"><b>{label}</b>
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${m.alerts.some((a: any) => a.check !== "trend_drift") ? "bg-rose-50 text-rose" : "bg-leaf-50 text-leaf"}`}>
+                    {m.alerts.some((a: any) => a.check !== "trend_drift") ? "ALERT" : "healthy"}</span></div>
+                <div className="mt-1 grid grid-cols-3 gap-1 text-[12px] text-mute">
+                  <span>hit@10 <b className="text-ink">{pct(m["hit@10"])}</b></span><span>out of fit <b className="text-ink">{pct(m.out_of_fit)}</b></span><span>returns <b className="text-ink">{pct(m.pick_return_rate)}</b></span>
+                </div>
+                {m.alerts.map((a: any) => <div key={a.check} className="mt-1 text-[11px] text-mute">• {a.check.replace("_", " ")}: {a.action}</div>)}
+              </div>
+            );
+          })}
         </Card>
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
