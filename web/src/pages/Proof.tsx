@@ -11,9 +11,9 @@ export function ProofPage({ ov }: { ov: Overview }) {
     { name: "Most popular (size, vision, gender)", v: 0.088, us: false },
     { name: "Same, fit-filtered", v: 0.0971, us: false },
     { name: "Own history, then popular", v: 0.1875, us: false },
-    { name: "Jachega · first visit", v: h.first_time?.["hit@10"], us: true },
-    { name: "Jachega · all buyers", v: h.all?.["hit@10"], us: true },
-    { name: "Jachega · returning", v: h.returning?.["hit@10"], us: true },
+    { name: "TrueTen · first visit", v: h.first_time?.["hit@10"], us: true },
+    { name: "TrueTen · all buyers", v: h.all?.["hit@10"], us: true },
+    { name: "TrueTen · returning", v: h.returning?.["hit@10"], us: true },
   ];
   const tr = (ov.trace ?? []).filter((t) => t.step !== "summary");
   const tt = tr.reduce((a, t) => a + t.secs, 0) || 1;
@@ -38,7 +38,7 @@ export function ProofPage({ ov }: { ov: Overview }) {
               </div>
             ))}
           </div>
-          <p className="text-[12px] text-mute">Out-of-fit picks: Jachega {pct(h.fit_miss_rate)}, most-popular list 11.8%. Scores from our own holdout, not Lenskart's hidden set.</p>
+          <p className="text-[12px] text-mute">Out-of-fit picks: TrueTen {pct(h.fit_miss_rate)}, most-popular list 11.8%. Scores from our own holdout, not Lenskart's hidden set.</p>
         </Card>
         <Card title="Official run · test shoppers as of 4 Dec" icon={<Gauge size={14} />}>
           <div className="mb-4 flex items-center gap-3 rounded-xl bg-leaf-50 px-4 py-3 text-[#0b6b35]">

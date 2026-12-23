@@ -54,7 +54,7 @@ export default function App() {
             </div>
           </header>
           <main className="mx-auto max-w-[1440px] px-7 py-6">
-            {err && <div className="rounded-xl bg-rose-50 px-4 py-3 text-rose">Could not reach the Jachega service: {err}</div>}
+            {err && <div className="rounded-xl bg-rose-50 px-4 py-3 text-rose">Could not reach the TrueTen service: {err}</div>}
             {!ov && !err && <div className="flex items-center gap-2 py-20 text-mute"><Loader2 className="animate-spin" />Loading…</div>}
             {ov && (
               <AnimatePresence mode="wait">
@@ -66,7 +66,7 @@ export default function App() {
               </AnimatePresence>
             )}
           </main>
-          <footer className="mx-auto max-w-[1440px] px-7 pb-8 text-[12px] text-mute">Jachega · Lenskart Vision Hack, Track 02 · synthetic shoppers, real catalogue · runs on this machine only</footer>
+          <footer className="mx-auto max-w-[1440px] px-7 pb-8 text-[12px] text-mute">TrueTen · Lenskart Vision Hack, Track 02 · synthetic shoppers, real catalogue · runs on this machine only</footer>
         </Tabs.Root>
       </Tooltip.Provider>
     </MotionConfig>

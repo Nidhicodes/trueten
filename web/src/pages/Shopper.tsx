@@ -83,7 +83,7 @@ export function ShopperPage({ ov }: { ov: Overview }) {
       <div className="min-w-0 space-y-5">
         <Card>
           {!s ? <div className="py-6 text-center text-mute">Pick a shopper, or scan a new face.</div> : !s.face_width_mm ? (
-            <Banner tone="rose" icon={<AlertTriangle size={16} />}>No record for <b>{s.shopper_id}</b>. Jachega won't guess: this shopper goes to a stylist for a face scan.</Banner>
+            <Banner tone="rose" icon={<AlertTriangle size={16} />}>No record for <b>{s.shopper_id}</b>. TrueTen won't guess: this shopper goes to a stylist for a face scan.</Banner>
           ) : (
             <div className="grid items-center gap-5 md:grid-cols-[auto_1fr_1.2fr]">
               <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-teal-50 to-violet-50 text-teal-600"><UserRound size={26} /></div>
@@ -106,7 +106,7 @@ export function ShopperPage({ ov }: { ov: Overview }) {
         </Card>
 
         <Card title={view === "ours" ? "Ten picks" : "Most popular for this size, vision and gender"} icon={<CheckCircle2 size={14} />}
-          right={<div className="w-[320px]"><Segmented value={view} onChange={setView} options={[{ value: "ours", label: "Jachega" }, { value: "base", label: "Popular today" }]} /></div>}>
+          right={<div className="w-[320px]"><Segmented value={view} onChange={setView} options={[{ value: "ours", label: "TrueTen" }, { value: "base", label: "Popular today" }]} /></div>}>
           <AnimatePresence mode="popLayout">
             {err && <Banner key="err" tone="rose" icon={<AlertTriangle size={16} />}>{err}</Banner>}
             {rec && view === "ours" && rec.exceptions.length > 0 && (

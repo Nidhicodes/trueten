@@ -31,10 +31,10 @@ export function Wordmark() {
       <LogoMark size={44} />
       <div className="leading-tight">
         <div className="flex items-baseline gap-2">
-          <span className="text-[22px] font-extrabold tracking-tight text-white">Jachega</span>
-          <span className="text-sm font-medium text-white/50">जचेगा</span>
+          <span className="text-[22px] font-extrabold tracking-tight text-white">True<span className="text-[#5fe3e5]">Ten</span></span>
+          <span className="text-sm font-medium text-white/55">आप पे जचेगा</span>
         </div>
-        <div className="text-[13px] text-white/60">Aap pe jachega · ten frames that fit, picked for every Lenskart shopper</div>
+        <div className="text-[13px] text-white/60">Ten frames that fit, picked for every Lenskart shopper</div>
       </div>
     </div>
   );
